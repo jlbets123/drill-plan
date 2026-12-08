@@ -19,6 +19,6 @@ Production build: `npm run build` (output in `dist/`).
 
 ## Deploy
 
-Pushes to `main` build and deploy to GitHub Pages via `.github/workflows/deploy.yml`. The Vite `base` is set to `/drill-plan/` to match the Pages path.
+GitHub Pages serves the built site from the `gh-pages` branch (Vite `base` is `/drill-plan/`). To publish an update, run `npm run build` and push the contents of `dist/` (plus an empty `.nojekyll` file) to the `gh-pages` branch.
 
 Screenshots are in `screenshots/`.
