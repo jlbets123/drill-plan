@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Answers, Day, Item, bmi, generate } from './plan';
+import { Ex, LIB } from './data';
+import { Demo } from './Demo';
+import { ThemePref, useTheme } from './theme';
 
 type Stage = 'quiz'|'results'|'app';
 interface State { stage:Stage; step:number; a:Answers; done:Record<string,string>; }
 const skipDefaults:Partial<Answers>={goal:'fit',gender:'male',age:'30-39',body:'average',level:'intermediate',place:'home',days:3,minutes:20,focus:['core','chest','legs']};
 const def:Answers={goal:'',gender:'',age:'',body:'',level:'',place:'',days:3,minutes:20,focus:[],units:'imperial',height:70,weight:185,target:175};
 const KEY='drillplan.v2';
-const load=():State=>{ try{ const s=localStorage.getItem(KEY); if(s) return JSON.parse(s);}catch{} return {stage:'quiz',step:0,a:def,done:{}}; };
+const load=():State=>{ try{ const s=localStorage.getItem(KEY); if(s) return JSON.parse(s);}catch{/* ignore */} return {stage:'quiz',step:0,a:def,done:{}}; };
 const key=(d:Day)=>`w${d.week}d${d.day}`;
 
 const Q:{k:keyof Answers;t:string;sub?:string;opts?:[string,string,string?][];multi?:boolean}[]=[
@@ -73,10 +76,10 @@ function Results({a,plan,next}:{a:Answers;plan:Day[];next:()=>void}){
     <h1>Your Drill Plan is ready</h1>
     <div className="stats"><div><small>BMI</small><b>{b.toFixed(1)}</b><span className="muted">{cat}</span></div><div><small>Level</small><b>{a.level}</b></div><div><small>Schedule</small><b>{a.days}×{a.minutes}′</b></div></div>
     <p>Goal: <b>{a.goal==='build'?'build muscle':a.goal==='lose'?'lose fat':'get mission-fit'}</b> — reach <b>{a.target} {u}</b> by about <b>{end}</b>.</p>
-    <svg viewBox="0 0 300 130" className="chart"><defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#c7d36f" stopOpacity=".5"/><stop offset="1" stopColor="#c7d36f" stopOpacity="0"/></linearGradient></defs>
+    <svg viewBox="0 0 300 130" className="chart"><defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" className="chart-grad" stopOpacity=".5"/><stop offset="1" className="chart-grad" stopOpacity="0"/></linearGradient></defs>
       <path d={`M${P.map(p=>p.join(',')).join(' L')} L278,120 L20,120Z`} fill="url(#g)"/>
-      <polyline points={P.map(p=>p.join(',')).join(' ')} fill="none" stroke="#c7d36f" strokeWidth="3"/>
-      <circle cx={P[0][0]} cy={P[0][1]} r="5" fill="#fff"/><circle cx={P[6][0]} cy={P[6][1]} r="6" fill="#e8a33d"/>
+      <polyline points={P.map(p=>p.join(',')).join(' ')} fill="none" className="chart-line" strokeWidth="3"/>
+      <circle cx={P[0][0]} cy={P[0][1]} r="5" className="chart-start"/><circle cx={P[6][0]} cy={P[6][1]} r="6" className="chart-end"/>
       <text x="20" y="128" className="ax">Now · {a.weight}{u}</text><text x="280" y="128" textAnchor="end" className="ax">{end} · {a.target}{u}</text></svg>
     <h2>4-week program preview</h2>
     {[1,2,3,4].map(w=><details key={w} open={w===1}><summary>Week {w}</summary>{plan.filter(d=>d.week===w).map(d=><div key={d.day} className="mini"><b>Day {d.day}: {d.title}</b><span className="muted"> {d.items.filter(i=>i.ex.cat!=='prep'&&i.ex.cat!=='recovery').map(i=>i.ex.name).join(' · ')}</span></div>)}</details>)}
@@ -85,31 +88,41 @@ function Results({a,plan,next}:{a:Answers;plan:Day[];next:()=>void}){
 }
 
 function AppArea({s,plan,up}:{s:State;plan:Day[];up:(p:Partial<State>)=>void}){
-  const [tab,setTab]=useState<'today'|'progress'|'settings'>('today');
+  const [tab,setTab]=useState<'today'|'library'|'progress'|'settings'>('today');
+  const [info,setInfo]=useState<Ex|null>(null);
+  const [theme,setTheme]=useTheme();
   const [playing,setPlaying]=useState<Day|null>(null);
   const today=plan.find(d=>!s.done[key(d)]);
-  if(playing) return <Player day={playing} close={(ok)=>{ if(ok) up({done:{...s.done,[key(playing)]:new Date().toISOString()}}); setPlaying(null); }}/>;
+  if(playing) return <Player day={playing} info={setInfo} close={(ok)=>{ if(ok) up({done:{...s.done,[key(playing)]:new Date().toISOString()}}); setPlaying(null); }}/>;
   return <main className="card app">
+    {info&&<Details ex={info} close={()=>setInfo(null)}/>}
     {tab==='today'&&(today?<>
       <small className="muted">WEEK {today.week} · DAY {today.day}</small><h1>{today.title}</h1>
       <p className="muted">{today.items.length} drills · ~{s.a.minutes} min · no equipment</p>
       <button className="cta" onClick={()=>setPlaying(today)}>Start workout</button>
-      <ol className="list">{today.items.map((i,n)=><li key={n}><span className={'pill '+i.ex.cat}>{i.ex.cat}</span><b>{i.ex.name}</b><span className="muted">{i.sets}× {i.reps?`${i.reps} reps`:`${i.secs}s`}</span></li>)}</ol>
+      <ol className="list">{today.items.map((i,n)=><li key={n}><button className="rowbtn" onClick={()=>setInfo(i.ex)} aria-label={`${i.ex.name}: show demo`}><span className={'pill '+i.ex.cat}>{i.ex.cat}</span><b>{i.ex.name}</b><span className="muted">{i.sets}× {i.reps?`${i.reps} reps`:`${i.secs}s`} ›</span></button></li>)}</ol>
+      <p className="tiny muted">Tap a drill to see how it's done.</p>
     </>:<><h1>Program complete 🎖️</h1><p>All {plan.length} sessions done. Reset in settings to start a new cycle.</p></>)}
+    {tab==='library'&&<><h1>Drill library</h1><p className="muted">{LIB.length} bodyweight drills. Tap one for a looping demo.</p>
+      <ul className="list">{LIB.map(e=><li key={e.id}><button className="rowbtn libitem" onClick={()=>setInfo(e)}><Demo id={e.id} name={e.name} thumb/><span className="t"><b>{e.name}</b><small>{e.source}</small></span><span className="muted">›</span></button></li>)}</ul></>}
     {tab==='progress'&&<><h1>Progress</h1><p>{Object.keys(s.done).length} / {plan.length} sessions completed</p>
       <div className="progress"><div style={{width:`${Object.keys(s.done).length/plan.length*100}%`}}/></div>
       <div className="cal">{plan.map(d=><div key={key(d)} className={'cell'+(s.done[key(d)]?' done':'')+(d===today?' next':'')}><small>W{d.week}</small>D{d.day}</div>)}</div>
       {Object.entries(s.done).map(([k,t])=><div key={k} className="mini">✓ {k.toUpperCase()} — {new Date(t).toLocaleString()}</div>)}</>}
     {tab==='settings'&&<><h1>Settings</h1>
+      <h2>Theme</h2>
+      <div className="themes" role="radiogroup" aria-label="Theme">{(['light','dark','system'] as ThemePref[]).map(t=><button key={t} role="radio" aria-checked={theme===t} className={theme===t?'on':''} onClick={()=>setTheme(t)}>{t==='light'?'☀ Light':t==='dark'?'☾ Dark':'◐ System'}</button>)}</div>
+      <h2>Data</h2>
       <button className="ghost" onClick={()=>up({done:{}})}>Reset progress</button>
       <button className="ghost" onClick={()=>up({stage:'quiz',step:0})}>Retake quiz</button>
-      <button className="ghost danger" onClick={()=>{localStorage.removeItem(KEY);location.reload();}}>Reset everything</button></>}
-    <nav>{(['today','progress','settings'] as const).map(t=><button key={t} className={tab===t?'on':''} onClick={()=>setTab(t)}>{t}</button>)}</nav>
+      <button className="ghost danger" onClick={()=>{localStorage.removeItem(KEY);location.reload();}}>Reset everything</button>
+      <div className="about"><b>About &amp; credits</b><br/>Drill Plan is a free, open-source bodyweight military PT app. Your progress stays on this device. Drills follow the public-domain US Army physical readiness field manuals. Photo demos (push-up, squat, walking lunge, mountain climber, sit-up, V-up, overhead arm pull) come from <a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noopener noreferrer">free-exercise-db</a> (public domain / Unlicense). The animated stick figures are original artwork. Demos are illustrations only; stop if something hurts.</div></>}
+    <nav>{(['today','library','progress','settings'] as const).map(t=><button key={t} className={tab===t?'on':''} onClick={()=>setTab(t)}>{t}</button>)}</nav>
   </main>;
 }
 
 type Phase={item:Item;set:number;kind:'work'|'rest'};
-function Player({day,close}:{day:Day;close:(ok:boolean)=>void}){
+function Player({day,close,info}:{day:Day;close:(ok:boolean)=>void;info:(e:Ex)=>void}){
   const phases=useMemo(()=>{const p:Phase[]=[];day.items.forEach(item=>{for(let k=1;k<=item.sets;k++){p.push({item,set:k,kind:'work'});p.push({item,set:k,kind:'rest'});}});return p;},[day]);
   const [i,setI]=useState(0); const ph=phases[i];
   const dur=ph?(ph.kind==='rest'?ph.item.rest:ph.item.secs??0):0;
@@ -123,6 +136,7 @@ function Player({day,close}:{day:Day;close:(ok:boolean)=>void}){
     <div className="progress"><div style={{width:`${i/phases.length*100}%`}}/></div>
     <small className="muted">{ph.kind==='rest'?'REST':`SET ${ph.set}/${ph.item.sets}`} · {ex.source}</small>
     <h1>{ph.kind==='rest'?'Recover':ex.name}</h1>
+    {(()=>{const shown=ph.kind==='rest'?nextEx?.item.ex:ex; return shown&&<><Demo key={shown.id} id={shown.id} name={shown.name}/>{ph.kind==='rest'&&<p className="demo-label">Up next: {shown.name}</p>}</>;})()}
     <div className="ring">{ph.kind==='work'&&ph.item.reps?<><b>{ph.item.reps}</b><small>reps</small></>:<><b>{t}</b><small>sec</small></>}</div>
     {ph.kind==='work'&&<p className="how">{ex.how}</p>}
     {ph.kind==='rest'&&nextEx&&<p className="muted">Next: <b>{nextEx.item.ex.name}</b></p>}
@@ -130,6 +144,16 @@ function Player({day,close}:{day:Day;close:(ok:boolean)=>void}){
       <button className="ghost" disabled={!i} onClick={()=>setI(i-1)}>‹ Prev</button>
       {dur>0&&<button className="ghost" onClick={()=>setRun(!run)}>{run?'Pause':'Resume'}</button>}
       <button className="cta" onClick={()=>setI(i+1)}>{ph.kind==='work'&&ph.item.reps?'Done':'Skip ›'}</button></div>
-    <ul className="list small">{day.items.map((it,n)=><li key={n} className={it===ph.item?'cur':''}>{it.ex.name}<span className="muted">{it.sets}×{it.reps?it.reps:it.secs+'s'}</span></li>)}</ul>
+    <ul className="list small">{day.items.map((it,n)=><li key={n} className={it===ph.item?'cur':''}><button className="rowbtn" onClick={()=>info(it.ex)}><b>{it.ex.name}</b></button><span className="muted">{it.sets}×{it.reps?it.reps:it.secs+'s'}</span></li>)}</ul>
   </main>;
+}
+
+function Details({ex,close}:{ex:Ex;close:()=>void}){
+  return <div className="sheet" role="dialog" aria-modal="true" aria-label={ex.name}>
+    <div className="row"><button className="link" onClick={close} autoFocus>‹ Back</button><span className={'pill '+ex.cat}>{ex.cat}</span></div>
+    <small className="muted">{ex.source.toUpperCase()}</small><h1>{ex.name}</h1>
+    <Demo key={ex.id} id={ex.id} name={ex.name}/>
+    <p className="how">{ex.how}</p>
+    <p className="muted">Works: {ex.focus.join(', ')} · level {ex.level}/3 · no equipment</p>
+  </div>;
 }

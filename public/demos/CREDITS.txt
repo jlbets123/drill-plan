@@ -1,0 +1,12 @@
+Photo demos (public/demos/*-0.webp, *-1.webp) are resized copies of images from
+https://github.com/yuhonas/free-exercise-db (Unlicense / public domain; see LICENSE-free-exercise-db.txt).
+
+  pushup           <- Pushups
+  airsquat         <- Bodyweight_Squat
+  walklunge        <- Bodyweight_Walking_Lunge
+  mountainclimber  <- Mountain_Climbers
+  situp            <- Sit-Up
+  vup              <- Jackknife_Sit-Up
+  overhead         <- Triceps_Stretch
+
+The animated stick-figure demos for the remaining 30 drills are original (src/rig.ts, src/demos.ts).

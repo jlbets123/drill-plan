@@ -1,0 +1,170 @@
+// Original stick-figure demo definitions for drills that have no suitable public-domain photos,
+// plus the list of drills that use photos from free-exercise-db (public domain / Unlicense).
+import { A, AT, DemoDef, Frame, G, Joints, Lg, LT, Pt, Spec, SEG } from './rig';
+
+/** Drills shown with the two start/end photos from github.com/yuhonas/free-exercise-db. */
+export const PHOTO_DEMOS: Record<string, { src: string; note: string }> = {
+  pushup: { src: 'Pushups', note: 'Standard push-up' },
+  airsquat: { src: 'Bodyweight_Squat', note: 'Bodyweight squat (hands behind head in the photo)' },
+  walklunge: { src: 'Bodyweight_Walking_Lunge', note: 'Bodyweight walking lunge' },
+  mountainclimber: { src: 'Mountain_Climbers', note: 'Mountain climbers' },
+  situp: { src: 'Sit-Up', note: 'Sit-up (hands behind head and feet anchored in the photo)' },
+  vup: { src: 'Jackknife_Sit-Up', note: 'Jackknife sit-up (V-up)' },
+  overhead: { src: 'Triceps_Stretch', note: 'Overhead triceps / arm pull stretch' },
+};
+
+const base = (o: Partial<Spec> = {}): Spec => ({ hip: [120, 88], torso: -90, head: -90, ts: 1, arm: A(90, 90), arm2: A(90, 90), leg: LT(120, G, -1, 0), leg2: LT(120, G, -1, 0), ...o });
+const LY = G - 2;
+const R = (...f: Frame[]) => f;
+
+// ---------- reusable poses ----------
+const stand = (o: Partial<Spec> = {}) => base(o);
+const hipsHands = { arm: A(125, 40), arm2: A(125, 40) };
+const onHips = (o: Partial<Spec> = {}) => base({ ...hipsHands, ...o });
+// squat with hands on the ground (burpee/squat-thrust family)
+const squatHands = (): Spec => base({ hip: [100, 122], torso: -30, head: -40, arm: AT(148, G - 3, 1), arm2: AT(148, G - 3, 1), leg: LT(128, G, -1, 0), leg2: LT(128, G, -1, 0) });
+// front leaning rest (push-up position); neckY = height of the shoulders
+const FX = 40, HX = 146;
+const plank = (neckY = G - 46, o: Partial<Spec> = {}): Spec => {
+  const B = SEG.th + SEG.sh + SEG.torso, ay = G - 9;
+  const ang = Math.asin((neckY - ay) / B) / (Math.PI / 180), r = ang * Math.PI / 180;
+  const hip: Pt = [FX + (SEG.th + SEG.sh) * Math.cos(r), ay + (SEG.th + SEG.sh) * Math.sin(r)];
+  const nx = FX + B * Math.cos(r);
+  const hy = neckY > G - 30 ? G - 3 : G - 3;
+  return base({ hip, torso: ang, head: ang - 8, arm: AT(nx, hy, 1), arm2: AT(nx, hy, 1), leg: LT(FX, ay, -1, 90), leg2: LT(FX, ay, -1, 90), ...o });
+};
+const jump = (): Spec => base({ hip: [120, 72], torso: -90, arm: A(-90, -90), arm2: A(-80, -80), leg: LT(118, G - 26, -1, 70), leg2: LT(124, G - 24, -1, 80) });
+// lying poses (head on the left, feet on the right)
+const supine = (o: Partial<Spec> = {}): Spec => base({ hip: [150, LY], torso: 180, head: 212, arm: A(0, 0), arm2: A(0, 0), leg: Lg(0, 0, -75), leg2: Lg(0, 0, -75), ...o });
+// face down, head on the right
+const prone = (o: Partial<Spec> = {}): Spec => base({ hip: [70, LY], torso: 0, head: -30, arm: A(0, 0), arm2: A(0, 0), leg: Lg(180, 180, 180), leg2: Lg(180, 180, 180), ...o });
+// front view, wide stance
+const wide = (o: Partial<Spec> = {}): Spec => base({ hip: [120, 95], arm: A(0, 0), arm2: A(180, 180), leg: LT(150, G, -1, 0), leg2: LT(90, G, -1, 180), ...o });
+
+const lunge = (back: 'near' | 'far', arms: Partial<Spec> = {}): Spec => {
+  const front = LT(148, G, -1, 0), rear = LT(88, G - 6, -1, 70);
+  return base({ hip: [118, 114], ...hipsHands, leg: back === 'near' ? rear : front, leg2: back === 'near' ? front : rear, ...arms });
+};
+const fwdlunge = (back: 'near' | 'far'): Spec => {
+  const front = LT(150, G, -1, 0), rear = LT(90, G - 6, -1, 70);
+  return base({ hip: [122, 114], ...hipsHands, leg: back === 'near' ? rear : front, leg2: back === 'near' ? front : rear });
+};
+
+const pushAng = (s: Spec) => s.torso;
+const singleLeg = (side: 'near' | 'far', neckY: number): Spec => {
+  const p = plank(neckY), a = pushAng(p) + 180 + 24;
+  return side === 'near' ? { ...p, leg: Lg(a, a, 150) } : { ...p, leg2: Lg(a, a, 150) };
+};
+
+// front-view prone figure (looking at the head) for T-/Y-raises, built from raw joints
+const headOn = (hx: number, hy: number, lift: number): Joints => {
+  const neck: Pt = [120, G - 3], hip: Pt = [120, G - 14];
+  const arm = (s: 1 | -1): Pt[] => [neck, [neck[0] + s * hx * 0.5, neck[1] - lift * 0.5 - hy * 0.5], [neck[0] + s * hx, neck[1] - lift - hy]];
+  const leg = (s: 1 | -1): Pt[] => [[hip[0] + s * 8, hip[1]], [hip[0] + s * 8, hip[1]], [hip[0] + s * 8, hip[1]], [hip[0] + s * 8, hip[1]]];
+  return { hip, neck, head: [120, G - 14], arm: arm(1), arm2: arm(-1), leg: leg(1), leg2: leg(-1) };
+};
+
+// Bent-Leg Body Twist: lying on the back (side view), hips/knees at 90 degrees. The knees swing toward / away
+// from the camera, so the thighs foreshorten and drop toward the floor while the shins keep pointing at the feet.
+const twist = (phi: number, toward: 1 | -1): Joints => {
+  const y = G - 2, hip: Pt = [150, y], neck: Pt = [104, y], s = Math.sin(phi * Math.PI / 180), c = Math.cos(phi * Math.PI / 180);
+  const leg = (dx: number, dy: number): Pt[] => {
+    const knee: Pt = [150 + dx + 5 * s, y - 32 * c + toward * 6 * s + dy];
+    const ank: Pt = [knee[0] + 30, knee[1] + 2], toe: Pt = [ank[0] + 8, ank[1] - 2];
+    return [hip, knee, ank, toe];
+  };
+  return { hip, neck, head: [93, y - 6], arm: [neck, [neck[0] - 4, y + 1], [neck[0] - 9, y + 1]], arm2: [neck, [neck[0] + 8, y - 1], [neck[0] + 16, y - 3]], leg: leg(0, 0), leg2: leg(3, -3) };
+};
+
+// Bent-Leg Lateral Raise (fire hydrant) seen from above: on all fours, head toward the top of the picture.
+const hydrant = (up: number): Joints => {
+  const hip: Pt = [72, 90], neck: Pt = [124, 90], ky = 106 + 36 * up;
+  const dot = (x: number, y: number): Pt[] => [[x, y], [x, y], [x, y]];
+  return { hip, neck, head: [142, 90], arm: dot(124, 106), arm2: dot(124, 74), leg: [[72, 106], [72, ky], [38, ky], [38, ky]], leg2: [[72, 74], [72, 74], [38, 74], [38, 74]] };
+};
+
+export const SVG_DEMOS: Record<string, DemoDef> = {
+  bendreach: { dur: 3.2, still: 1, frames: R(
+    stand({ arm: A(-90, -90), arm2: A(-85, -85) }),
+    stand({ hip: [100, 112], torso: -55, head: -60, arm: A(100, 112), arm2: A(95, 108), leg: LT(122, G, -1, 0), leg2: LT(122, G, -1, 0) })) },
+  rearlunge: { dur: 4.4, still: 1, frames: R(onHips(), lunge('near'), onHips(), lunge('far')) },
+  highjumper: { dur: 2.2, still: 1, frames: R(
+    base({ hip: [104, 104], torso: -52, head: -60, arm: A(150, 160), arm2: A(145, 155), leg: LT(124, G, -1, 0), leg2: LT(124, G, -1, 0) }), jump()) },
+  rower: { dur: 3.6, still: 1, frames: R(
+    supine({ arm: A(180, 180), arm2: A(180, 180) }),
+    supine({ hip: [140, G - 3], torso: 270, head: 270, arm: A(332, 338), arm2: A(335, 340), leg: Lg(-55, 77, 0), leg2: Lg(-52, 75, 0) })) },
+  squatbender: { dur: 5, still: 3, frames: R(
+    onHips(),
+    base({ hip: [100, 112], torso: -62, head: -66, arm: A(0, 0), arm2: A(-3, -3), leg: LT(124, G, -1, 0), leg2: LT(124, G, -1, 0) }),
+    onHips(),
+    base({ hip: [104, 92], torso: -12, head: -20, arm: A(95, 95), arm2: A(88, 88), leg: LT(120, G, -1, 0), leg2: LT(120, G, -1, 0) })) },
+  windmill: { view: 'Front view', dur: 5.2, still: 1, frames: R(
+    wide(),
+    wide({ torso: -190, head: -190, arm: AT(86, G - 6, 1), arm2: A(-62, -62) }),
+    wide(),
+    wide({ torso: 10, head: 10, arm2: AT(154, G - 6, -1), arm: A(-118, -118) })) },
+  fwdlunge: { dur: 4.4, still: 1, frames: R(onHips(), fwdlunge('near'), onHips(), fwdlunge('far')) },
+  pronerow: { dur: 3, still: 1, frames: R(
+    prone({ torso: -2, head: -25, arm: A(-4, -4), arm2: A(-6, -6) }),
+    prone({ torso: -8, head: -28, arm: A(196, -22), arm2: A(200, -18) })) },
+  bentleg: { view: 'Knees swing to one side, then the other', dur: 4.8, still: 0, frames: R(twist(0, 1), twist(80, 1), twist(0, 1), twist(80, -1)) },
+  powerjump: { dur: 2.6, still: 0, frames: R(squatHands(), jump()) },
+  lsetup: { dur: 4.8, still: 1, frames: (() => {
+    const lean = (o: Partial<Spec>): Spec => base({ hip: [128, G - 4], torso: -122, head: -125, arm: AT(104, G - 2, 1), arm2: AT(100, G - 2, 1), ...o });
+    return R(
+      lean({ leg: Lg(-28, -28, -90), leg2: Lg(-24, -24, -90) }),
+      lean({ leg: Lg(-112, 8, 20), leg2: Lg(-116, 12, 20), torso: -130, head: -135 }),
+      lean({ leg: Lg(-28, -28, -90), leg2: Lg(-24, -24, -90) }),
+      lean({ leg: Lg(-120, 14, 20), leg2: Lg(-110, 6, 20), torso: -118, head: -120 }));
+  })() },
+  singlelegpush: { dur: 5, still: 1, frames: R(singleLeg('near', G - 46), singleLeg('near', G - 16), singleLeg('far', G - 46), singleLeg('far', G - 16)) },
+  turnjump: { dur: 4.6, still: 1, frames: R(
+    stand(),
+    base({ hip: [120, 112], torso: -62, head: -62, arm: AT(152, G - 6, 1), arm2: A(-150, -170), leg: LT(150, G, -1, 0), leg2: LT(88, G - 6, -1, 70) }),
+    stand(),
+    base({ hip: [120, 112], torso: -62, head: -62, arm2: AT(152, G - 6, 1), arm: A(-150, -170), leg2: LT(150, G, -1, 0), leg: LT(88, G - 6, -1, 70) })) },
+  tpushup: { dur: 8, still: 3, frames: R(
+    stand(), squatHands(), plank(), plank(G - 16),
+    plank(G - 16, { arm: AT(HX + 6, G - 20, 1), arm2: AT(HX + 20, G - 24, 1) }),
+    plank(G - 16), plank(), squatHands(), stand()) },
+  swimmer: { dur: 1.8, still: 0, frames: R(
+    prone({ torso: -6, head: -34, arm: A(-24, -24), arm2: A(-2, -2), leg: Lg(180, 180, 180), leg2: Lg(196, 196, 196) }),
+    prone({ torso: -6, head: -34, arm: A(-2, -2), arm2: A(-24, -24), leg: Lg(196, 196, 196), leg2: Lg(180, 180, 180) })) },
+  lateralleg: { dur: 3, still: 1, frames: R(
+    supine({ head: 212, arm: A(0, 0), arm2: A(180, 180), leg: Lg(0, 0, -20), leg2: Lg(0, 0, -20) }),
+    supine({ head: 212, arm: A(0, 0), arm2: A(180, 180), leg: Lg(-38, -38, -60), leg2: Lg(0, 0, -20) })) },
+  medialleg: { dur: 3, still: 1, frames: R(
+    supine({ arm: A(0, 0), arm2: A(180, 180), leg: Lg(-62, 62, 0), leg2: Lg(0, 0, -20) }),
+    supine({ arm: A(0, 0), arm2: A(180, 180), leg: Lg(-62, 62, 0), leg2: Lg(-18, -18, -40) })) },
+  bentlegraise: { view: 'View from above', dur: 3.4, still: 1, frames: R(hydrant(0), hydrant(1), hydrant(0)) },
+  ishoulder: { dur: 3, still: 1, frames: R(
+    prone({ torso: -1, head: -30, arm: A(-2, -2), arm2: A(-2, -2) }),
+    prone({ torso: -8, head: -36, arm: A(-22, -22), arm2: A(-22, -22), leg: Lg(180, 180, 180), leg2: Lg(180, 180, 180) })) },
+  tshoulder: { view: 'Seen from the head end', dur: 3, still: 1, frames: R(headOn(62, 0, 0), headOn(62, 0, 26)) },
+  yshoulder: { view: 'Seen from the head end', dur: 3, still: 1, frames: R(headOn(40, 18, 0), headOn(40, 18, 26)) },
+  '8count': { dur: 9, still: 5, frames: R(
+    stand(), squatHands(), plank(), plank(G - 16), plank(),
+    plank(G - 46, { leg: LT(FX - 8, G - 16, -1, 90), leg2: LT(FX + 8, G - 9, -1, 90) }), plank(), squatHands(), stand()) },
+  burpee: { dur: 6, still: 2, frames: R(stand(), squatHands(), plank(), plank(G - 16), plank(), squatHands(), jump()) },
+  squatthrust: { dur: 4.4, still: 2, frames: R(stand(), squatHands(), plank(), squatHands()) },
+  hrpu: { dur: 6, still: 2, frames: R(
+    plank(), plank(G - 16), plank(G - 16, { arm: AT(HX, G - 17, 1), arm2: AT(HX, G - 17, 1) }), plank(G - 16), plank()) },
+  flutter: { dur: 1.1, still: 0, frames: R(
+    supine({ arm: A(0, 0), arm2: A(0, 0), leg: Lg(-9, -9, -80), leg2: Lg(-22, -22, -80) }),
+    supine({ arm: A(0, 0), arm2: A(0, 0), leg: Lg(-22, -22, -80), leg2: Lg(-9, -9, -80) })) },
+  plank: { dur: 2.4, still: 0, frames: (() => {
+    const f = (dy: number): Spec => { const p = plank(G - 27 + dy); return { ...p, arm: A(90, 0), arm2: A(90, 0) }; };
+    return R(f(0), f(-1.6), f(0));
+  })() },
+  bearcrawl: { dur: 3.6, still: 0, frames: (() => {
+    const b = (nh: number, fh: number, ff: number, bf: number, bh: number, lift = 0): Spec => base({ hip: [100, 108], torso: -4, head: -20,
+      arm: AT(nh, G - 2 - lift * (nh > 150 ? 0 : 1), 1), arm2: AT(fh, G - 2, 1), leg: LT(ff, G - 6, -1, 70), leg2: LT(bf, G - 6 - bh, -1, 70) });
+    return R(b(160, 134, 70, 94, 0), b(150, 142, 80, 86, 10), b(134, 160, 94, 70, 0), b(142, 150, 86, 80, 10));
+  })() },
+  jacks: { view: 'Front view', dur: 1.6, still: 1, frames: R(
+    base({ hip: [120, 88], arm: A(72, 72), arm2: A(108, 108), leg: LT(125, G, -1, 0), leg2: LT(115, G, -1, 180) }),
+    base({ hip: [120, 95], arm: A(-62, -62), arm2: A(-118, -118), leg: LT(150, G, -1, 0), leg2: LT(90, G, -1, 180) })) },
+  childpose: { dur: 4.4, still: 1, frames: R(
+    base({ hip: [104, 134], torso: -41, head: -55, arm: AT(140, G - 2, 1), arm2: AT(140, G - 2, 1), leg: LT(46, G - 9, -1, 90), leg2: LT(46, G - 9, -1, 90) }),
+    base({ hip: [80, 126], torso: -8, head: 14, arm: AT(176, G - 2, 1), arm2: AT(176, G - 2, 1), leg: Lg(41, 180, 180), leg2: Lg(41, 180, 180) })) },
+};
