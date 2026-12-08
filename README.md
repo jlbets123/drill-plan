@@ -21,11 +21,24 @@ Light is the default. Settings has a Light / Dark / System toggle; the choice is
 
 ## Exercise demos and credits
 
-Every one of the 37 drills has a small looping demo, all self-hosted (no third-party requests; the CSP stays `default-src 'self'`):
+Every one of the 37 drills has a small looping demo, all self-hosted (no third-party requests; the CSP is `default-src 'self'` plus `media-src 'self'`). Fallback order: Army video clip, then photo, then drawing.
 
-- **7 drills use real photos** (start/end frames crossfaded) from [free-exercise-db](https://github.com/yuhonas/free-exercise-db) by yuhonas, released under the Unlicense / public domain (copy of the license: `public/demos/LICENSE-free-exercise-db.txt`). Push-Up, Squat, Walking Lunge, Mountain Climber, Sit-Up, V-Up (jackknife sit-up) and Overhead Arm Pull. The images are resized to 480x320 WebP (about 150 KB total).
-- **The other 30 drills use original animated stick figures** drawn by this project (`src/rig.ts`, `src/demos.ts`): a tiny 2-D skeleton with joint-angle / IK keyframes that is rendered as inline SVG with SMIL animation. No assets, no libraries.
-- Photos lazy-load. With `prefers-reduced-motion` on, demos show a still frame with a "Play demo" button.
+- **28 drills use short silent video clips** cut from official U.S. Army demonstration videos (US Army Physical Fitness School and U.S. Army Holistic Health and Fitness channels). Works of the U.S. Government are public domain (17 U.S.C. §105). Each clip is cropped, has no audio, is 480 px wide, is encoded as WebM (VP9) and MP4 (H.264), and has a WebP poster frame (`public/clips/`, about 5 MB total, each clip under 300 KB). Sources:
+  - [Preparation Drill](https://www.youtube.com/watch?v=s6HlWmhyHy4) (US Army Physical Fitness School)
+  - [Conditioning Drill 1](https://www.youtube.com/watch?v=znURygmJ3eQ) (US Army Physical Fitness School)
+  - [Conditioning Drill 2](https://www.youtube.com/watch?v=mHMcNbZ5eRU) (US Army Physical Fitness School)
+  - [Shoulder Stability Drill](https://www.youtube.com/watch?v=23H5aUgsTGg) (US Army Physical Fitness School)
+  - [Recovery Drill](https://www.youtube.com/watch?v=Fm9-lRXBxGY) (US Army Physical Fitness School)
+  - [Hip Stability Drill Exercise 1 - Lateral Leg Raise](https://www.youtube.com/watch?v=OqoMSPjQxps) (U.S. Army Holistic Health and Fitness)
+  - [Hand Release Push Up](https://www.youtube.com/watch?v=A9mr_x879Ug) (U.S. Army Holistic Health and Fitness)
+  - [Plank Final](https://www.youtube.com/watch?v=d6Yxa7RJvTo) (U.S. Army Holistic Health and Fitness)
+  - [Squat Final](https://www.youtube.com/watch?v=LDd-6y5wF84) (U.S. Army Holistic Health and Fitness)
+  - [Pushup Situp Drill Exercise 1 - Pushup Situp Drill](https://www.youtube.com/watch?v=UxMhMqxum9E) (U.S. Army Holistic Health and Fitness)
+
+  The appearance of U.S. Department of Defense (DoD) visual information does not imply or constitute DoD endorsement. This project is not affiliated with the U.S. Army.
+- **Walking Lunge uses photos** (start/end frames crossfaded) from [free-exercise-db](https://github.com/yuhonas/free-exercise-db) by yuhonas, released under the Unlicense / public domain (license copy: `public/demos/LICENSE-free-exercise-db.txt`).
+- **The other 8 drills use original animated stick figures** drawn by this project (`src/rig.ts`, `src/demos.ts`), rendered as inline SVG with SMIL animation. These are drills where no clear official clip was found (for example Bent-Leg Lateral Raise, Medial Leg Raise, Bear Crawl and the 8-Count Push-Up).
+- Clips are `muted loop playsinline preload="none"` and only attach their sources when scrolled near the screen (IntersectionObserver). With `prefers-reduced-motion` on, demos show the poster or still frame with a "Play demo" button.
 - Drill names and descriptions follow the public-domain US Army physical readiness field manuals (FM 7-22 / TC 3-22.20).
 
 Demos are illustrations only; stop if something hurts.

@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { PHOTO_DEMOS, SVG_DEMOS } from './demos';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ARMY_SOURCES, PHOTO_DEMOS, SVG_DEMOS, VIDEO_DEMOS } from './demos';
 import { DemoDef, G, VB, pathsOf, sampleLoop } from './rig';
 
 const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -32,15 +32,38 @@ function Photos({ id, play, name }: { id: string; play: boolean; name: string })
   </div>;
 }
 
+function Clip({ id, play, name }: { id: string; play: boolean; name: string }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const [near, setNear] = useState(false);
+  useEffect(() => { // lazy: only attach sources once the clip is (nearly) on screen
+    const el = ref.current; if (!el) return;
+    if (typeof IntersectionObserver !== 'function') { setNear(true); return; }
+    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { setNear(true); io.disconnect(); } }, { rootMargin: '200px' });
+    io.observe(el); return () => io.disconnect();
+  }, []);
+  useEffect(() => {
+    const v = ref.current; if (!v || !near) return;
+    if (play) { v.play().catch(() => { /* autoplay blocked: poster stays */ }); } else { v.pause(); }
+  }, [play, near]);
+  return <video ref={ref} className="clip" muted loop playsInline preload="none" autoPlay={play} poster={url2(`clips/${id}.webp`)} aria-label={`${name}: US Army demonstration clip`} width={480} height={270}>
+    {near && <source src={url2(`clips/${id}.webm`)} type="video/webm" />}
+    {near && <source src={url2(`clips/${id}.mp4`)} type="video/mp4" />}
+  </video>;
+}
+const url2 = (f: string) => `${import.meta.env.BASE_URL}${f}`;
+
 /** Looping demo for one drill. `thumb` renders a small static frame (no controls, no animation). */
 export function Demo({ id, name, thumb }: { id: string; name: string; thumb?: boolean }) {
   const [play, setPlay] = useState(() => !reduced());
-  const photo = hasPhoto(id), def = SVG_DEMOS[id];
-  if (!photo && !def) return null;
+  const video = VIDEO_DEMOS[id], photo = !video && hasPhoto(id), def = SVG_DEMOS[id];
+  if (!video && !photo && !def) return null;
   const on = play && !thumb;
   return <div className={'demo' + (thumb ? ' thumb' : '')}>
-    {photo ? <Photos id={id} play={on} name={name} /> : <Figure def={def} play={on} name={name} />}
+    {video ? (thumb ? <img className="poster" src={url2(`clips/${id}.webp`)} width="480" height="270" loading="lazy" decoding="async" alt="" />
+      : <Clip id={id} play={on} name={name} />)
+      : photo ? <Photos id={id} play={on} name={name} /> : <Figure def={def} play={on} name={name} />}
     {!thumb && <button className="playbtn" onClick={() => setPlay(!play)} aria-label={play ? `Pause ${name} demo` : `Play ${name} demo`}>{play ? '❚❚' : '▶ Play demo'}</button>}
     {!thumb && photo && <span className="credit">Photos: free-exercise-db (public domain)</span>}
+    {!thumb && video && <span className="credit">U.S. Army: {ARMY_SOURCES[video].title}</span>}
   </div>;
 }

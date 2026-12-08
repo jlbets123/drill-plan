@@ -1,3 +1,4 @@
+import { ARMY_SOURCES } from './demos';
 import { useEffect, useMemo, useState } from 'react';
 import { Answers, Day, Item, bmi, generate } from './plan';
 import { Ex, LIB } from './data';
@@ -116,7 +117,7 @@ function AppArea({s,plan,up}:{s:State;plan:Day[];up:(p:Partial<State>)=>void}){
       <button className="ghost" onClick={()=>up({done:{}})}>Reset progress</button>
       <button className="ghost" onClick={()=>up({stage:'quiz',step:0})}>Retake quiz</button>
       <button className="ghost danger" onClick={()=>{localStorage.removeItem(KEY);location.reload();}}>Reset everything</button>
-      <div className="about"><b>About &amp; credits</b><br/>Drill Plan is a free, open-source bodyweight military PT app. Your progress stays on this device. Drills follow the public-domain US Army physical readiness field manuals. Photo demos (push-up, squat, walking lunge, mountain climber, sit-up, V-up, overhead arm pull) come from <a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noopener noreferrer">free-exercise-db</a> (public domain / Unlicense). The animated stick figures are original artwork. Demos are illustrations only; stop if something hurts.</div></>}
+      <div className="about"><b>About &amp; credits</b><br/>Drill Plan is a free, open-source bodyweight military PT app. Your progress stays on this device. Drills follow the public-domain US Army physical readiness field manuals.<br/><br/><b>Video demos</b> are short silent clips cut from official U.S. Army demonstration videos. As works of the U.S. Government they are in the public domain (17 U.S.C. §105):<ul className="srcs">{Object.values(ARMY_SOURCES).map(s => <li key={s.url}><a href={s.url} target="_blank" rel="noopener noreferrer">{s.title}</a> ({s.channel})</li>)}</ul>The appearance of U.S. Department of Defense (DoD) visual information does not imply or constitute DoD endorsement. Drill Plan is not affiliated with the U.S. Army.<br/><br/>The walking-lunge photos come from <a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noopener noreferrer">free-exercise-db</a> (public domain / Unlicense). The animated stick figures are original artwork. Demos are illustrations only; stop if something hurts.</div></>}
     <nav>{(['today','library','progress','settings'] as const).map(t=><button key={t} className={tab===t?'on':''} onClick={()=>setTab(t)}>{t}</button>)}</nav>
   </main>;
 }

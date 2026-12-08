@@ -13,6 +13,52 @@ export const PHOTO_DEMOS: Record<string, { src: string; note: string }> = {
   overhead: { src: 'Triceps_Stretch', note: 'Overhead triceps / arm pull stretch' },
 };
 
+
+/** Official US Army demonstration footage (US government works, public domain, 17 U.S.C. 105). */
+export const ARMY_SOURCES: Record<string, { title: string; channel: string; url: string }> = {
+  PD: { title: 'Preparation Drill', channel: 'US Army Physical Fitness School', url: 'https://www.youtube.com/watch?v=s6HlWmhyHy4' },
+  CD1: { title: 'Conditioning Drill 1', channel: 'US Army Physical Fitness School', url: 'https://www.youtube.com/watch?v=znURygmJ3eQ' },
+  CD2: { title: 'Conditioning Drill 2', channel: 'US Army Physical Fitness School', url: 'https://www.youtube.com/watch?v=mHMcNbZ5eRU' },
+  SSD: { title: 'Shoulder Stability Drill', channel: 'US Army Physical Fitness School', url: 'https://www.youtube.com/watch?v=23H5aUgsTGg' },
+  RD: { title: 'Recovery Drill', channel: 'US Army Physical Fitness School', url: 'https://www.youtube.com/watch?v=Fm9-lRXBxGY' },
+  LLR: { title: 'Hip Stability Drill Exercise 1 - Lateral Leg Raise', channel: 'U.S. Army Holistic Health and Fitness', url: 'https://www.youtube.com/watch?v=OqoMSPjQxps' },
+  HRP: { title: 'Hand Release Push Up', channel: 'U.S. Army Holistic Health and Fitness', url: 'https://www.youtube.com/watch?v=A9mr_x879Ug' },
+  PL: { title: 'Plank Final', channel: 'U.S. Army Holistic Health and Fitness', url: 'https://www.youtube.com/watch?v=d6Yxa7RJvTo' },
+  SQ: { title: 'Squat Final', channel: 'U.S. Army Holistic Health and Fitness', url: 'https://www.youtube.com/watch?v=LDd-6y5wF84' },
+  PUSU: { title: 'Pushup Situp Drill Exercise 1 - Pushup Situp Drill', channel: 'U.S. Army Holistic Health and Fitness', url: 'https://www.youtube.com/watch?v=UxMhMqxum9E' },
+};
+/** Drill id -> source key, for drills with a self-hosted clip in public/clips/<id>.{webm,mp4,webp}. */
+export const VIDEO_DEMOS: Record<string, string> = {
+  airsquat: 'SQ',
+  bendreach: 'PD',
+  bentleg: 'PD',
+  childpose: 'RD',
+  fwdlunge: 'PD',
+  highjumper: 'PD',
+  hrpu: 'HRP',
+  ishoulder: 'SSD',
+  lateralleg: 'LLR',
+  lsetup: 'CD1',
+  mountainclimber: 'CD1',
+  overhead: 'RD',
+  plank: 'PL',
+  powerjump: 'CD1',
+  pronerow: 'PD',
+  pushup: 'PD',
+  rearlunge: 'PD',
+  rower: 'PD',
+  singlelegpush: 'CD1',
+  situp: 'PUSU',
+  squatbender: 'PD',
+  swimmer: 'CD2',
+  tpushup: 'CD2',
+  tshoulder: 'SSD',
+  turnjump: 'CD2',
+  vup: 'CD1',
+  windmill: 'PD',
+  yshoulder: 'SSD',
+};
+
 const base = (o: Partial<Spec> = {}): Spec => ({ hip: [120, 88], torso: -90, head: -90, ts: 1, arm: A(90, 90), arm2: A(90, 90), leg: LT(120, G, -1, 0), leg2: LT(120, G, -1, 0), ...o });
 const LY = G - 2;
 const R = (...f: Frame[]) => f;
@@ -76,11 +122,13 @@ const twist = (phi: number, toward: 1 | -1): Joints => {
   return { hip, neck, head: [93, y - 6], arm: [neck, [neck[0] - 4, y + 1], [neck[0] - 9, y + 1]], arm2: [neck, [neck[0] + 8, y - 1], [neck[0] + 16, y - 3]], leg: leg(0, 0), leg2: leg(3, -3) };
 };
 
-// Bent-Leg Lateral Raise (fire hydrant) seen from above: on all fours, head toward the top of the picture.
+// Bent-Leg Lateral Raise, side-lying (Army Hip Stability Drill), seen from the front.
+// Thighs point toward the viewer, so they look short; the top leg lifts toward the ceiling.
 const hydrant = (up: number): Joints => {
-  const hip: Pt = [72, 90], neck: Pt = [124, 90], ky = 106 + 36 * up;
-  const dot = (x: number, y: number): Pt[] => [[x, y], [x, y], [x, y]];
-  return { hip, neck, head: [142, 90], arm: dot(124, 106), arm2: dot(124, 74), leg: [[72, 106], [72, ky], [38, ky], [38, ky]], leg2: [[72, 74], [72, 74], [38, 74], [38, 74]] };
+  const hip: Pt = [140, G - 12], neck: Pt = [92, G - 10];
+  const kY = G - 10 - 30 * up, aY = G - 6 - 26 * up;
+  return { hip, neck, head: [74, G - 22], arm: [neck, [76, G - 30], [66, G - 32]], arm2: [neck, [112, G - 14], [128, G - 18]],
+    leg: [hip, [162, kY], [184, aY], [190, aY]], leg2: [[140, G - 8], [162, G - 4], [184, G - 2], [190, G - 2]] };
 };
 
 export const SVG_DEMOS: Record<string, DemoDef> = {
@@ -136,7 +184,7 @@ export const SVG_DEMOS: Record<string, DemoDef> = {
   medialleg: { dur: 3, still: 1, frames: R(
     supine({ arm: A(0, 0), arm2: A(180, 180), leg: Lg(-62, 62, 0), leg2: Lg(0, 0, -20) }),
     supine({ arm: A(0, 0), arm2: A(180, 180), leg: Lg(-62, 62, 0), leg2: Lg(-18, -18, -40) })) },
-  bentlegraise: { view: 'View from above', dur: 3.4, still: 1, frames: R(hydrant(0), hydrant(1), hydrant(0)) },
+  bentlegraise: { view: 'Side-lying, seen from the front', dur: 3.4, still: 1, frames: R(hydrant(0), hydrant(1), hydrant(0)) },
   ishoulder: { dur: 3, still: 1, frames: R(
     prone({ torso: -1, head: -30, arm: A(-2, -2), arm2: A(-2, -2) }),
     prone({ torso: -8, head: -36, arm: A(-22, -22), arm2: A(-22, -22), leg: Lg(180, 180, 180), leg2: Lg(180, 180, 180) })) },
