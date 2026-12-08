@@ -3,20 +3,22 @@ import { ARMY_SOURCES, PHOTO_DEMOS, SVG_DEMOS, VIDEO_DEMOS } from './demos';
 import { DemoDef, G, VB, pathsOf, sampleLoop } from './rig';
 import { STEP_BY_ID } from './ladders';
 import { exById } from './data';
+import { useI18n } from './useI18n';
 
 const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const url = (f: string) => `${import.meta.env.BASE_URL}demos/${f}`;
 const hasPhoto = (id: string) => id in PHOTO_DEMOS;
 
 function Figure({ def, play, name }: { def: DemoDef; play: boolean; name: string }) {
+  const { t, view } = useI18n();
   const loop = useMemo(() => (play ? sampleLoop(def) : null), [def, play]);
   const still = useMemo(() => pathsOf(def.frames[def.still]), [def]);
   const p = loop ? null : still;
   const first = loop ? Object.fromEntries(Object.entries(loop).map(([k, v]) => [k, v.split(';')[0]])) as unknown as typeof still : still;
   const an = (attr: string, v: string) => <animate attributeName={attr} dur={`${def.dur}s`} repeatCount="indefinite" values={v} />;
   const cur = p ?? first;
-  return <svg className="fig" viewBox={VB} role="img" aria-label={`${name} animated demonstration`} preserveAspectRatio="xMidYMid meet">
-    {def.view&&<text className="fig-view" x="-12" y="-16">{def.view}</text>}
+  return <svg className="fig" viewBox={VB} role="img" aria-label={t('demo.fig', { name })} preserveAspectRatio="xMidYMid meet">
+    {def.view&&<text className="fig-view" x="-12" y="-16">{view(def.view)}</text>}
     <line className="fig-ground" x1="-6" x2="246" y1={G + 3} y2={G + 3} />
     {def.props?.map((q, n) => q.k === 'line' ? <line key={n} className="fig-prop" x1={q.x1} y1={q.y1} x2={q.x2} y2={q.y2} /> : <rect key={n} className="fig-prop" x={q.x} y={q.y} width={q.w} height={q.h} rx="2" />)}
     <path className="fig-far" d={cur.arm2}>{loop && an('d', loop.arm2)}</path>
@@ -29,13 +31,15 @@ function Figure({ def, play, name }: { def: DemoDef; play: boolean; name: string
 }
 
 function Photos({ id, play, name }: { id: string; play: boolean; name: string }) {
+  const { t } = useI18n();
   return <div className={'xf' + (play ? ' play' : '')}>
-    <img src={url(`${id}-0.webp`)} width="480" height="320" loading="lazy" decoding="async" alt={`${name}: start position`} />
-    <img src={url(`${id}-1.webp`)} width="480" height="320" loading="lazy" decoding="async" alt={`${name}: end position`} />
+    <img src={url(`${id}-0.webp`)} width="480" height="320" loading="lazy" decoding="async" alt={t('demo.start', { name })} />
+    <img src={url(`${id}-1.webp`)} width="480" height="320" loading="lazy" decoding="async" alt={t('demo.end', { name })} />
   </div>;
 }
 
 function Clip({ id, play, name }: { id: string; play: boolean; name: string }) {
+  const { t } = useI18n();
   const ref = useRef<HTMLVideoElement>(null);
   const [near, setNear] = useState(false);
   useEffect(() => { // lazy: only attach sources once the clip is (nearly) on screen
@@ -48,7 +52,7 @@ function Clip({ id, play, name }: { id: string; play: boolean; name: string }) {
     const v = ref.current; if (!v || !near) return;
     if (play) { v.play().catch(() => { /* autoplay blocked: poster stays */ }); } else { v.pause(); }
   }, [play, near]);
-  return <video ref={ref} className="clip" muted loop playsInline preload="none" autoPlay={play} poster={url2(`clips/${id}.webp`)} aria-label={`${name}: demonstration clip`} width={480} height={270}>
+  return <video ref={ref} className="clip" muted loop playsInline preload="none" autoPlay={play} poster={url2(`clips/${id}.webp`)} aria-label={t('demo.clip', { name })} width={480} height={270}>
     {near && <source src={url2(`clips/${id}.webm`)} type="video/webm" />}
     {near && <source src={url2(`clips/${id}.mp4`)} type="video/mp4" />}
   </video>;
@@ -57,16 +61,17 @@ const url2 = (f: string) => `${import.meta.env.BASE_URL}${f}`;
 
 /** Looping demo for one drill. `thumb` renders a small static frame (no controls, no animation). */
 export function Demo({ id: askId, name, thumb }: { id: string; name: string; thumb?: boolean }) {
+  const { t, nameOf } = useI18n();
   const [play, setPlay] = useState(() => !reduced());
   // Ladder steps point at their own clip/photo, or at a related base drill (approx).
   const step = STEP_BY_ID[askId]; const id = step ? step.demo : askId;
-  const approx = step?.approx ? (exById(id)?.name ?? STEP_BY_ID[Object.keys(STEP_BY_ID).find(k => STEP_BY_ID[k].demo === id && !STEP_BY_ID[k].approx) ?? '']?.name ?? '') : '';
-  if (step && !id) return thumb ? null : <p className="demo-none muted">Demo coming soon. Follow the how-to below.</p>;
+  const approx = step?.approx ? (exById(id) ? nameOf(id) : nameOf(Object.keys(STEP_BY_ID).find(k => STEP_BY_ID[k].demo === id && !STEP_BY_ID[k].approx) ?? '')) : '';
+  if (step && !id) return thumb ? null : <p className="demo-none muted">{t('demo.soon')}</p>;
   const video = VIDEO_DEMOS[id], photo = !video && hasPhoto(id), def = SVG_DEMOS[id];
   if (!video && !photo && !def) return null;
   const on = play && !thumb;
-  const label = play ? '\u275a\u275a' : '\u25b6 Play demo';
-  const aria = play ? `Pause ${name} demo` : `Play ${name} demo`;
+  const label = play ? '\u275a\u275a' : t('demo.play');
+  const aria = play ? t('demo.pauseAria', { name }) : t('demo.playAria', { name });
   const toggle = () => setPlay(!play);
   // Reduced motion starts paused on the poster: offer a centered "Play demo" there, only while paused.
   const overlay = !thumb && !play && reduced();
@@ -77,10 +82,10 @@ export function Demo({ id: askId, name, thumb }: { id: string; name: string; thu
         : photo ? <Photos id={id} play={on} name={name} /> : <Figure def={def} play={on} name={name} />}
       {overlay && <button className="playbtn overlay" onClick={toggle} aria-label={aria}>{label}</button>}
     </div>
-    {!thumb && approx && <p className="demo-approx">Showing the base movement{approx ? ` (${approx})` : ''}. Read the how-to for this step's changes.</p>}
+    {!thumb && approx && <p className="demo-approx">{t('demo.approx', { x: approx ? ` (${approx})` : '' })}</p>}
     {!thumb && <div className="democap">
-      {photo && <span className="credit">Photos: free-exercise-db (public domain)</span>}
-      {!video && !photo && <span className="credit">Drawing: Drill Plan</span>}
+      {photo && <span className="credit">{t('demo.photos')}</span>}
+      {!video && !photo && <span className="credit">{t('demo.drawing')}</span>}
       {video && <span className="credit">{ARMY_SOURCES[video].org.split(',')[0]}: {ARMY_SOURCES[video].title.replace(/ \(Marine Corps Force Fitness\)/,'').replace(/ \(.*$/,'')}</span>}
       <button className="playbtn" onClick={toggle} aria-label={aria}>{label}</button>
     </div>}

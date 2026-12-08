@@ -3,7 +3,7 @@ import { LADDERS, LadderId, stepsOf } from './ladders';
 import { ProgState, laddersForDay, range, restFor } from './progression';
 export interface Answers { goal:string; gender:string; age:string; body:string; level:string; place:string; days:number; minutes:number; focus:string[]; units:'metric'|'imperial'; height:number; weight:number; target:number; }
 export interface Item { ex: Ex; sets:number; reps?:number; secs?:number; rest:number; ladder?:LadderId; lo?:number; hi?:number; perSide?:boolean; }
-export interface Day { week:number; day:number; title:string; items:Item[]; }
+export interface Day { week:number; day:number; title:string; items:Item[]; /** ladders in a progression day (title is built from them when localized) */ ladders?:LadderId[]; }
 const lvl = (a:Answers) => a.level==='beginner'?1:a.level==='intermediate'?2:3;
 const timed = new Set(['plank','mountainclimber','flutter','bearcrawl','jacks','swimmer']);
 function rng(seed:number){ return ()=>{ seed=(seed*9301+49297)%233280; return seed/233280; }; }
@@ -40,8 +40,9 @@ export function progDay(base: Day, p: ProgState, a: Answers): Day {
     const lp = p.ladders[l]!; const steps = stepsOf(l, p.advancedHinge); const st = steps[Math.min(lp.stepIndex, steps.length - 1)];
     const [lo, hi] = range(a.goal, st.unit);
     const ex: Ex = { id: st.id, name: st.name, cat: 'strength', source: `${LADDERS[l].name} ladder · step ${lp.stepIndex + 1}/${steps.length}`, focus: [], level: 2,
-      how: st.how + (lp.tempo ? ' Bridge sessions: take 3 seconds to lower and pause 2 seconds at the hardest point.' : '') };
+      how: st.how + (lp.tempo ? ' Bridge sessions: take 3 seconds to lower and pause 2 seconds at the hardest point.' : ''),
+      prog: { ladder: l, i: lp.stepIndex + 1, n: steps.length, tempo: !!lp.tempo } };
     return { ex, sets: 3, ...(st.unit === 'secs' ? { secs: lp.target } : { reps: lp.target }), rest: restFor(a.goal), ladder: l, lo, hi, perSide: st.perSide };
   });
-  return { ...base, title: `Progression: ${ls.map(l => LADDERS[l].name).join(' · ')}`, items: [...prep, ...lad, ...cond, ...rec] };
+  return { ...base, ladders: ls, title: `Progression: ${ls.map(l => LADDERS[l].name).join(' · ')}`, items: [...prep, ...lad, ...cond, ...rec] };
 }

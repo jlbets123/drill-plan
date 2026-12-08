@@ -106,3 +106,13 @@ nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-w
   .player .rung{margin:2px 0 4px}
   .player .how{padding:10px 12px;font-size:14px;line-height:1.4}
 }
+
+/* Rating screen: the label sits above its description so "Too easy" / "Muy difícil" never wrap, in any language. */
+.player.rate .opt{flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:4px;width:100%}
+.player.rate .opt b{white-space:nowrap}
+.player.rate .opt .muted{font-size:14px;line-height:1.3}
+.player.rate .row{margin-bottom:6px}
+/* Placement/rep ring: a second small line for "not entered" (longer in Spanish) */
+.ring small{text-align:center;max-width:100%}
+.replog .ring small.hint{font-size:9px;letter-spacing:.03em;margin-top:2px;opacity:.8}
+.langsw{margin-top:0}

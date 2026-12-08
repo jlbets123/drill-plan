@@ -1,5 +1,7 @@
 export type Cat = 'prep' | 'conditioning' | 'core' | 'stability' | 'recovery' | 'strength';
-export interface Ex { id: string; name: string; cat: Cat; source: string; focus: string[]; level: 1|2|3; how: string; }
+export interface Ex { id: string; name: string; cat: Cat; source: string; focus: string[]; level: 1|2|3; how: string;
+  /** Set on progression-ladder items: lets the UI localize the step name, source label and tempo note (ids never change). */
+  prog?: { ladder: string; i: number; n: number; tempo: boolean }; }
 export const LIB: Ex[] = [
   // Preparation Drill (FM 7-22 / TC 3-22.20)
   { id:'bendreach', name:'Bend and Reach', cat:'prep', source:'Preparation Drill', focus:['core','legs'], level:1, how:'Feet wider than shoulders, arms overhead. Squat slightly and reach both arms down and back between your legs, then return to the start with arms overhead. Move with control, not momentum.' },
