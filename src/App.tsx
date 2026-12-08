@@ -133,7 +133,7 @@ function AppArea({s,plan,up,prog,setProg,place}:{s:State;plan:Day[];up:(p:Partia
       <button className="ghost" onClick={()=>up({done:{}})}>Reset progress</button>
       <button className="ghost" onClick={()=>up({stage:'quiz',step:0})}>Retake quiz</button>
       <button className="ghost danger" onClick={()=>{localStorage.removeItem(KEY);localStorage.removeItem(PROG_KEY);location.reload();}}>Reset everything</button>
-      <div className="about"><b>About &amp; credits</b><br/>Drill Plan is a free, open-source bodyweight military PT app. Your progress stays on this device. Drills follow the public-domain US Army physical readiness field manuals.<br/><br/><b>Video demos</b> are short silent clips, cropped and shortened. Most are cut from official U.S. Army and U.S. Marine Corps demonstration videos (the Marine clips are Marine Corps Force Fitness videos listed on DVIDS), which as works of the U.S. Government are public domain (17 U.S.C. §105). Burpee and Squat Thrust come from Wikimedia Commons under CC BY-SA, and Flutter Kicks from an Army National Guard "Guard Your Health" video found on YouTube:<ul className="srcs">{Object.values(ARMY_SOURCES).map(s => <li key={s.url}>{s.org}: <a href={s.url} target="_blank" rel="noopener noreferrer">{s.title}</a> ({s.channel})</li>)}</ul>The two CC BY-SA clips stay under CC BY-SA 4.0 / 3.0. Progression-step photo pairs (One-Arm Push-Up, Inverted Row, Nordic Curl) are from free-exercise-db, released into the public domain under the Unlicense. The appearance of U.S. Department of Defense (DoD) visual information does not imply or constitute DoD endorsement. Drill Plan is not affiliated with the U.S. Army or the U.S. Marine Corps. Demos are illustrations only; stop if something hurts.</div></>}
+      <div className="about"><b>About &amp; credits</b><br/>Drill Plan is a free, open-source bodyweight military PT app. Your progress stays on this device. Drills follow the public-domain US Army physical readiness field manuals.<br/><br/><b>Video demos</b> are short silent clips, cropped and shortened. Most are cut from official U.S. Army and U.S. Marine Corps demonstration videos (the Marine clips are Marine Corps Force Fitness videos listed on DVIDS), which as works of the U.S. Government are public domain (17 U.S.C. §105). Burpee and Squat Thrust come from Wikimedia Commons under CC BY-SA, and Flutter Kicks from an Army National Guard "Guard Your Health" video found on YouTube:<ul className="srcs">{Object.values(ARMY_SOURCES).map(s => <li key={s.url}>{s.org}: <a href={s.url} target="_blank" rel="noopener noreferrer">{s.title}</a> ({s.channel})</li>)}</ul>The two CC BY-SA clips stay under CC BY-SA 4.0 / 3.0. Progression steps: Shrimp Squat is cut from "Basic single leg squat.webm" by RickyBennison (Wikimedia Commons, CC BY-SA 4.0, cropped and shortened; the clip stays under CC BY-SA 4.0). Photo pairs (One-Arm Push-Up, Inverted Row, Sliding Leg Curl, Nordic Curl) are from free-exercise-db, released into the public domain under the Unlicense. Steps with no free footage use Drill Plan's own drawings. The appearance of U.S. Department of Defense (DoD) visual information does not imply or constitute DoD endorsement. Drill Plan is not affiliated with the U.S. Army or the U.S. Marine Corps. Demos are illustrations only; stop if something hurts.</div></>}
     <nav>{(['today','library','progress','settings'] as const).map(t=><button key={t} className={tab===t?'on':''} onClick={()=>setTab(t)}>{t}</button>)}</nav>
   </main>;
 }
@@ -151,22 +151,27 @@ function Player({day,close,info,prog}:{day:Day;close:(ok:boolean,res?:LadderResu
   const [count,setCount]=useState(0);
   const [ask,setAsk]=useState<LadderId|null>(null);
   const [mv,setMv]=useState<LadderId[]>([]);
+  const [note,setNote]=useState('');
   const lad=ph?.kind==='work'?ph.item.ladder:undefined;
   useEffect(()=>{ if(ph?.kind==='work') setCount(ph.item.reps??ph.item.secs??0);},[i,ph]);
   /** Leave a work phase: ladder sets log the reps (or seconds held); after the last set ask for a rating. */
   const complete=()=>{
+    setNote('');
     if(ph?.kind==='work'&&lad){
       const v=ph.item.reps!=null?count:Math.max(0,dur-t);
-      const cur=res[lad]?.reps??[]; const reps=[...cur.slice(0,ph.set-1),v];
-      setRes({...res,[lad]:{...res[lad],reps}});
-      if(ph.set===ph.item.sets){ setAsk(lad); return; }
+      // A hold ended within 3 s (Done tapped right away) is not counted, so it can't register as a miss.
+      const ignore=ph.item.secs!=null&&v<3;
+      const cur=res[lad]?.reps??[]; const reps=ignore?cur:[...cur.slice(0,ph.set-1),v];
+      const nres={...res,[lad]:{...res[lad],reps}}; setRes(nres);
+      if(ignore) setNote(`Set ${ph.set} not counted: holds under 3 s are skipped.`);
+      if(ph.set===ph.item.sets&&reps.length){ setAsk(lad); return; }
     }
     setI(x=>x+1);
   };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(()=>{ if(!run||!ph||!dur||ask) return; if(t<=0){complete();return;} const h=setTimeout(()=>setTick({i,t:t-1}),1000); return()=>clearTimeout(h);},[t,i,run,ph,dur,ask]);
   if(!ph){
-    const rows=day.items.filter(it=>it.ladder&&res[it.ladder]);
+    const rows=day.items.filter(it=>it.ladder&&res[it.ladder]?.reps.length);
     return <main className="card center"><h1>Mission complete ✓</h1><p>{day.title}, week {day.week}, day {day.day}</p>
       {rows.length>0&&<div className="summary">{rows.map(it=>{const l=it.ladder!; const r=res[l]!; const steps=stepsOf(l,prog.advancedHinge); const lp=prog.ladders[l]; const nxt=lp&&steps[lp.stepIndex+1];
         return <div key={l} className="mini"><b>{LADDERS[l].name}: {it.ex.name}</b><span className="muted"> {r.reps.join(' / ')}{it.secs?' s':''} · {RATES.find(x=>x[0]===r.rating)?.[1]??'Just right'}</span>
@@ -192,6 +197,7 @@ function Player({day,close,info,prog}:{day:Day;close:(ok:boolean,res?:LadderResu
       <div className="ring"><b>{count}</b><small>{ph.item.perSide?'reps/side':'reps'} · target {ph.item.reps}</small></div>
       <button className="ghost" aria-label="One more rep" onClick={()=>setCount(count+1)}>+</button></div>
     :<div className="ring">{ph.kind==='work'&&ph.item.reps?<><b>{ph.item.reps}</b><small>reps</small></>:<><b>{t}</b><small>sec</small></>}</div>}
+    {note&&<p className="note" role="status">{note}</p>}
     {ph.kind==='work'&&<p className="how">{ex.how}</p>}
     {ph.kind==='rest'&&nextEx&&<p className="muted">Next: <b>{nextEx.item.ex.name}</b></p>}
     <div className="ctrls">

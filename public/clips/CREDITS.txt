@@ -29,4 +29,20 @@ flutter.* is from an Army National Guard 'Guard Your Health' video found on YouT
 - U.S. Marine Corps, 2nd Marine Division: Follow Me Fitness: Close Base Push-Up (DVIDS video 592104, video by Cpl. David Delgadillo): https://www.dvidshub.net/video/592104/follow-me-fitness-close-base-push-up  [push_close]
 - U.S. Marine Corps, 2nd Marine Division: Follow Me Fitness: Decline Base Push-Up (DVIDS video 590985, video by Cpl. David Delgadillo): https://www.dvidshub.net/video/590985/follow-me-fitness-decline-base-push-up  [push_decline]
 
-Photo pairs in ../demos/ (push_onearm, pull_invstraight, hg_nordic): free-exercise-db, https://github.com/yuhonas/free-exercise-db, Unlicense (public domain dedication).
+Photo pairs in ../demos/ (push_onearm, pull_invstraight, hg_slide, hg_nordic): free-exercise-db, https://github.com/yuhonas/free-exercise-db, Unlicense (public domain dedication).
+- U.S. Army: Squat To Bench Or Box (H2F) (U.S. Army Holistic Health and Fitness): https://www.youtube.com/watch?v=qCj5QXqIW1A  [sq_box]
+- U.S. Army: Stationary Lunge (H2F) (U.S. Army Holistic Health and Fitness): https://www.youtube.com/watch?v=118TIpkD7lA  [sq_split]
+- U.S. Army: Bulgarian Split Squat (H2F) (U.S. Army Holistic Health and Fitness): https://www.youtube.com/watch?v=veNXXP1wBh4  [sq_bulgarian]
+- U.S. Army: Single-Leg Squat (H2F) (U.S. Army Holistic Health and Fitness): https://www.youtube.com/watch?v=PGQJCU7hE00  [sq_apistol]
+- U.S. Army: Glute Bridge (H2F) (U.S. Army Holistic Health and Fitness): https://www.youtube.com/watch?v=gThMvfSe4Wo  [hg_bridge]
+- U.S. Army: Glute Bridge March (H2F) (U.S. Army Holistic Health and Fitness): https://www.youtube.com/watch?v=ZOWNWH8szDI  [hg_march]
+- U.S. Army: Single Leg Glute Bridge (H2F) (U.S. Army Holistic Health and Fitness): https://www.youtube.com/watch?v=J4UDIYTMpb4  [hg_slbridge]
+- U.S. Army: Plank With Shoulder Tap (H2F) (U.S. Army Holistic Health and Fitness): https://www.youtube.com/watch?v=syOy4Mk2aIc  [core_tap]
+- U.S. Army: Inverted Row (H2F) (U.S. Army Holistic Health and Fitness): https://www.youtube.com/watch?v=VPdINUnKkv4  [pull_invbent]
+- U.S. Army: Scap Pull-Up (H2F) (U.S. Army Holistic Health and Fitness): https://www.youtube.com/watch?v=yA8ZiO3Jnhw  [bar_hang, bar_scap]
+- U.S. Army: Flexed Arm Hang (H2F) (U.S. Army Holistic Health and Fitness): https://www.youtube.com/watch?v=zQALZRyK2P8  [bar_top]
+- U.S. Army: Negative Chin-Up Or Pull-Up (H2F) (U.S. Army Holistic Health and Fitness): https://www.youtube.com/watch?v=VV9DQW0Ki_w  [bar_neg]
+- U.S. Army: Pull-Up (H2F) (U.S. Army Holistic Health and Fitness): https://www.youtube.com/watch?v=NbMc6QyJNnE  [bar_pullup]
+- U.S. Army: Conditioning Drill 3: Single-Leg Deadlift (U.S. Army Holistic Health and Fitness): https://www.youtube.com/watch?v=cjhgoa1EDTc  [hg_sldl]
+- Wikimedia Commons, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/): "Basic single leg squat.webm" by RickyBennison, cropped and shortened; this clip stays under CC BY-SA 4.0: https://commons.wikimedia.org/wiki/File:Basic_single_leg_squat.webm  [sq_shrimp]
+push_wall plays its source segment forward then reversed (same footage) so the loop starts at the top.

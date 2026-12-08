@@ -1,5 +1,6 @@
 // Original stick-figure demo definitions for drills that have no suitable public-domain photos,
 // plus the list of drills that use photos from free-exercise-db (public domain / Unlicense).
+import { LADDER_SVGS } from './drawings';
 import { A, AT, DemoDef, Frame, G, Joints, Lg, LT, Pt, Spec, SEG } from './rig';
 
 /** Drills shown with the two start/end photos from github.com/yuhonas/free-exercise-db. */
@@ -7,6 +8,7 @@ export const PHOTO_DEMOS: Record<string, { src: string; note: string }> = {
   push_onearm: { src: 'Single-Arm_Push-Up', note: 'free-exercise-db' },
   pull_invstraight: { src: 'Inverted_Row', note: 'free-exercise-db' },
   hg_nordic: { src: 'Natural_Glute_Ham_Raise', note: 'free-exercise-db' },
+  hg_slide: { src: 'Platform_Hamstring_Slides', note: 'free-exercise-db' },
 };
 
 
@@ -35,9 +37,26 @@ export const ARMY_SOURCES: Record<string, { org: string; title: string; channel:
   FMFI: { org: 'U.S. Marine Corps, 2nd Marine Division', title: 'Follow Me Fitness: Incline Base Push-Up', channel: 'DVIDS, video by Cpl. David Delgadillo', url: 'https://www.dvidshub.net/video/590930/follow-me-fitness-incline-base-push-up' },
   FMFC: { org: 'U.S. Marine Corps, 2nd Marine Division', title: 'Follow Me Fitness: Close Base Push-Up', channel: 'DVIDS, video by Cpl. David Delgadillo', url: 'https://www.dvidshub.net/video/592104/follow-me-fitness-close-base-push-up' },
   FMFD: { org: 'U.S. Marine Corps, 2nd Marine Division', title: 'Follow Me Fitness: Decline Base Push-Up', channel: 'DVIDS, video by Cpl. David Delgadillo', url: 'https://www.dvidshub.net/video/590985/follow-me-fitness-decline-base-push-up' },
+  H2FBX: { org: 'U.S. Army', title: 'Squat To Bench Or Box (H2F)', channel: 'U.S. Army Holistic Health and Fitness', url: 'https://www.youtube.com/watch?v=qCj5QXqIW1A' },
+  H2FSL: { org: 'U.S. Army', title: 'Stationary Lunge (H2F)', channel: 'U.S. Army Holistic Health and Fitness', url: 'https://www.youtube.com/watch?v=118TIpkD7lA' },
+  H2FBSS: { org: 'U.S. Army', title: 'Bulgarian Split Squat (H2F)', channel: 'U.S. Army Holistic Health and Fitness', url: 'https://www.youtube.com/watch?v=veNXXP1wBh4' },
+  H2FSLS: { org: 'U.S. Army', title: 'Single-Leg Squat (H2F)', channel: 'U.S. Army Holistic Health and Fitness', url: 'https://www.youtube.com/watch?v=PGQJCU7hE00' },
+  H2FGB: { org: 'U.S. Army', title: 'Glute Bridge (H2F)', channel: 'U.S. Army Holistic Health and Fitness', url: 'https://www.youtube.com/watch?v=gThMvfSe4Wo' },
+  H2FGBM: { org: 'U.S. Army', title: 'Glute Bridge March (H2F)', channel: 'U.S. Army Holistic Health and Fitness', url: 'https://www.youtube.com/watch?v=ZOWNWH8szDI' },
+  H2FSLGB: { org: 'U.S. Army', title: 'Single Leg Glute Bridge (H2F)', channel: 'U.S. Army Holistic Health and Fitness', url: 'https://www.youtube.com/watch?v=J4UDIYTMpb4' },
+  H2FPST: { org: 'U.S. Army', title: 'Plank With Shoulder Tap (H2F)', channel: 'U.S. Army Holistic Health and Fitness', url: 'https://www.youtube.com/watch?v=syOy4Mk2aIc' },
+  H2FIR: { org: 'U.S. Army', title: 'Inverted Row (H2F)', channel: 'U.S. Army Holistic Health and Fitness', url: 'https://www.youtube.com/watch?v=VPdINUnKkv4' },
+  H2FSCAP: { org: 'U.S. Army', title: 'Scap Pull-Up (H2F)', channel: 'U.S. Army Holistic Health and Fitness', url: 'https://www.youtube.com/watch?v=yA8ZiO3Jnhw' },
+  H2FFAH: { org: 'U.S. Army', title: 'Flexed Arm Hang (H2F)', channel: 'U.S. Army Holistic Health and Fitness', url: 'https://www.youtube.com/watch?v=zQALZRyK2P8' },
+  H2FNEG: { org: 'U.S. Army', title: 'Negative Chin-Up Or Pull-Up (H2F)', channel: 'U.S. Army Holistic Health and Fitness', url: 'https://www.youtube.com/watch?v=VV9DQW0Ki_w' },
+  H2FPU: { org: 'U.S. Army', title: 'Pull-Up (H2F)', channel: 'U.S. Army Holistic Health and Fitness', url: 'https://www.youtube.com/watch?v=NbMc6QyJNnE' },
+  CD3: { org: 'U.S. Army', title: 'Conditioning Drill 3: Single-Leg Deadlift', channel: 'U.S. Army Holistic Health and Fitness', url: 'https://www.youtube.com/watch?v=cjhgoa1EDTc' },
+  CMSHRIMP: { org: 'Wikimedia Commons, CC BY-SA 4.0', title: 'Basic single leg squat (RickyBennison)', channel: 'Wikimedia Commons, "Basic single leg squat.webm" by RickyBennison, CC BY-SA 4.0, cropped and shortened', url: 'https://commons.wikimedia.org/wiki/File:Basic_single_leg_squat.webm' },
 };
 /** Drill id -> source key, for drills with a self-hosted clip in public/clips/<id>.{webm,mp4,webp}. */
 export const VIDEO_DEMOS: Record<string, string> = {
+  sq_box: 'H2FBX', sq_split: 'H2FSL', sq_bulgarian: 'H2FBSS', sq_apistol: 'H2FSLS', sq_shrimp: 'CMSHRIMP', hg_bridge: 'H2FGB', hg_march: 'H2FGBM', hg_slbridge: 'H2FSLGB', hg_sldl: 'CD3',
+  core_tap: 'H2FPST', pull_invbent: 'H2FIR', bar_hang: 'H2FSCAP', bar_scap: 'H2FSCAP', bar_top: 'H2FFAH', bar_neg: 'H2FNEG', bar_pullup: 'H2FPU',
   push_wall: 'H2FIP', push_incline: 'FMFI', push_close: 'FMFC', push_decline: 'FMFD', push_archer: 'H2FAP',
   airsquat: 'SQ',
   bendreach: 'PD',
@@ -220,3 +239,4 @@ export const SVG_DEMOS: Record<string, DemoDef> = {
     base({ hip: [104, 134], torso: -41, head: -55, arm: AT(140, G - 2, 1), arm2: AT(140, G - 2, 1), leg: LT(46, G - 9, -1, 90), leg2: LT(46, G - 9, -1, 90) }),
     base({ hip: [80, 126], torso: -8, head: 14, arm: AT(176, G - 2, 1), arm2: AT(176, G - 2, 1), leg: Lg(41, 180, 180), leg2: Lg(41, 180, 180) })) },
 };
+Object.assign(SVG_DEMOS, LADDER_SVGS);

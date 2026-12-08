@@ -6,7 +6,8 @@ export interface Limb { k: 'a' | 't'; v: number[]; b: 1 | -1 }
 export interface Spec { hip: Pt; torso: number; head: number; ts: number; arm: Limb; arm2: Limb; leg: Limb; leg2: Limb }
 export interface Joints { hip: Pt; neck: Pt; head: Pt; arm: Pt[]; arm2: Pt[]; leg: Pt[]; leg2: Pt[] }
 export type Frame = Spec | Joints;
-export interface DemoDef { frames: Frame[]; dur: number; still: number; view?: string }
+export type Prop = { k: 'line'; x1: number; y1: number; x2: number; y2: number } | { k: 'rect'; x: number; y: number; w: number; h: number };
+export interface DemoDef { frames: Frame[]; dur: number; still: number; view?: string; props?: Prop[] }
 
 export const VB = "-20 -32 280 196", G = 150;
 export const SEG = { torso: 46, ua: 24, fa: 22, th: 32, sh: 30, ft: 9, head: 9 };

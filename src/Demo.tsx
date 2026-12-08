@@ -18,6 +18,7 @@ function Figure({ def, play, name }: { def: DemoDef; play: boolean; name: string
   return <svg className="fig" viewBox={VB} role="img" aria-label={`${name} animated demonstration`} preserveAspectRatio="xMidYMid meet">
     {def.view&&<text className="fig-view" x="-12" y="-16">{def.view}</text>}
     <line className="fig-ground" x1="-6" x2="246" y1={G + 3} y2={G + 3} />
+    {def.props?.map((q, n) => q.k === 'line' ? <line key={n} className="fig-prop" x1={q.x1} y1={q.y1} x2={q.x2} y2={q.y2} /> : <rect key={n} className="fig-prop" x={q.x} y={q.y} width={q.w} height={q.h} rx="2" />)}
     <path className="fig-far" d={cur.arm2}>{loop && an('d', loop.arm2)}</path>
     <path className="fig-far" d={cur.leg2}>{loop && an('d', loop.leg2)}</path>
     <path className="fig-torso" d={cur.torso}>{loop && an('d', loop.torso)}</path>
@@ -79,6 +80,7 @@ export function Demo({ id: askId, name, thumb }: { id: string; name: string; thu
     {!thumb && approx && <p className="demo-approx">Showing the base movement{approx ? ` (${approx})` : ''}. Read the how-to for this step's changes.</p>}
     {!thumb && <div className="democap">
       {photo && <span className="credit">Photos: free-exercise-db (public domain)</span>}
+      {!video && !photo && <span className="credit">Drawing: Drill Plan</span>}
       {video && <span className="credit">{ARMY_SOURCES[video].org.split(',')[0]}: {ARMY_SOURCES[video].title.replace(/ \(Marine Corps Force Fitness\)/,'').replace(/ \(.*$/,'')}</span>}
       <button className="playbtn" onClick={toggle} aria-label={aria}>{label}</button>
     </div>}
