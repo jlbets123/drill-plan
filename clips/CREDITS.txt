@@ -23,3 +23,10 @@ flutter.* is from an Army National Guard 'Guard Your Health' video found on YouT
 - U.S. Marine Corps: Side Straddle Hops (Marine Corps Force Fitness) (DVIDS video 551825, VIRIN 170915-M-JT909-003): https://www.dvidshub.net/video/551825/side-straddle-hops
 - U.S. Marine Corps: Bear Crawl (Marine Corps Force Fitness) (DVIDS video 551361, VIRIN 170914-M-JT909-002): https://www.dvidshub.net/video/551361/bear-crawl
 - U.S. Marine Corps: Hip Adduction (Marine Corps Force Fitness) (DVIDS video 551395, VIRIN 170914-M-JT909-013): https://www.dvidshub.net/video/551395/hip-adduction
+- U.S. Army: Incline Pushup (U.S. Army Holistic Health and Fitness): https://www.youtube.com/watch?v=1WaXnLXOAMQ  [push_wall]
+- U.S. Army: Archer Push Up (U.S. Army Holistic Health and Fitness): https://www.youtube.com/watch?v=8Lp075Q3BGg  [push_archer]
+- U.S. Marine Corps, 2nd Marine Division: Follow Me Fitness: Incline Base Push-Up (DVIDS video 590930, VIRIN 180321-M-MO960-0001, video by Cpl. David Delgadillo): https://www.dvidshub.net/video/590930/follow-me-fitness-incline-base-push-up  [push_incline]
+- U.S. Marine Corps, 2nd Marine Division: Follow Me Fitness: Close Base Push-Up (DVIDS video 592104, video by Cpl. David Delgadillo): https://www.dvidshub.net/video/592104/follow-me-fitness-close-base-push-up  [push_close]
+- U.S. Marine Corps, 2nd Marine Division: Follow Me Fitness: Decline Base Push-Up (DVIDS video 590985, video by Cpl. David Delgadillo): https://www.dvidshub.net/video/590985/follow-me-fitness-decline-base-push-up  [push_decline]
+
+Photo pairs in ../demos/ (push_onearm, pull_invstraight, hg_nordic): free-exercise-db, https://github.com/yuhonas/free-exercise-db, Unlicense (public domain dedication).
