@@ -1,0 +1,16 @@
+import { chromium } from 'playwright';
+const b=await chromium.launch(); const p=await b.newPage({viewport:{width:390,height:844},deviceScaleFactor:2});
+const U='http://localhost:4173/'; const shot=n=>p.screenshot({path:`screenshots/${n}.png`,fullPage:true});
+await p.goto(U); await p.evaluate(()=>localStorage.clear()); await p.reload();
+const click=async t=>{await p.getByText(t,{exact:true}).first().click(); await p.waitForTimeout(300);};
+await click('Build muscle'); await click('Male'); await click('30–39'); await click('Average');
+await shot('1-quiz-step');
+await click('Soldier'); await click('At home'); await click('3 days'); await click('30 min');
+await click('Chest'); await click('Core'); await click('Continue'); await shot('2-quiz-measurements');
+await click('Build my plan'); await shot('3-results');
+await click('Start training'); await shot('5-today');
+await click('Start workout'); for(let i=0;i<8;i++) await p.getByRole('button',{name:/Done|Skip/}).click();
+await p.waitForTimeout(300); await shot('6-player');
+await click('✕ Quit'); await click('progress'); await shot('7-progress');
+await p.evaluate(()=>localStorage.clear()); await p.reload(); await click('Skip, use defaults ›'); await shot('8-skip-defaults-today');
+await b.close();
