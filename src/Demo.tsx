@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ARMY_SOURCES, PHOTO_DEMOS, SVG_DEMOS, VIDEO_DEMOS } from './demos';
 import { DemoDef, G, VB, pathsOf, sampleLoop } from './rig';
+import { STEP_BY_ID } from './ladders';
+import { exById } from './data';
 
 const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const url = (f: string) => `${import.meta.env.BASE_URL}demos/${f}`;
@@ -45,7 +47,7 @@ function Clip({ id, play, name }: { id: string; play: boolean; name: string }) {
     const v = ref.current; if (!v || !near) return;
     if (play) { v.play().catch(() => { /* autoplay blocked: poster stays */ }); } else { v.pause(); }
   }, [play, near]);
-  return <video ref={ref} className="clip" muted loop playsInline preload="none" autoPlay={play} poster={url2(`clips/${id}.webp`)} aria-label={`${name}: US Army demonstration clip`} width={480} height={270}>
+  return <video ref={ref} className="clip" muted loop playsInline preload="none" autoPlay={play} poster={url2(`clips/${id}.webp`)} aria-label={`${name}: demonstration clip`} width={480} height={270}>
     {near && <source src={url2(`clips/${id}.webm`)} type="video/webm" />}
     {near && <source src={url2(`clips/${id}.mp4`)} type="video/mp4" />}
   </video>;
@@ -53,8 +55,12 @@ function Clip({ id, play, name }: { id: string; play: boolean; name: string }) {
 const url2 = (f: string) => `${import.meta.env.BASE_URL}${f}`;
 
 /** Looping demo for one drill. `thumb` renders a small static frame (no controls, no animation). */
-export function Demo({ id, name, thumb }: { id: string; name: string; thumb?: boolean }) {
+export function Demo({ id: askId, name, thumb }: { id: string; name: string; thumb?: boolean }) {
   const [play, setPlay] = useState(() => !reduced());
+  // Ladder steps point at their own clip/photo, or at a related base drill (approx).
+  const step = STEP_BY_ID[askId]; const id = step ? step.demo : askId;
+  const approx = step?.approx ? (exById(id)?.name ?? STEP_BY_ID[Object.keys(STEP_BY_ID).find(k => STEP_BY_ID[k].demo === id && !STEP_BY_ID[k].approx) ?? '']?.name ?? '') : '';
+  if (step && !id) return thumb ? null : <p className="demo-none muted">Demo coming soon. Follow the how-to below.</p>;
   const video = VIDEO_DEMOS[id], photo = !video && hasPhoto(id), def = SVG_DEMOS[id];
   if (!video && !photo && !def) return null;
   const on = play && !thumb;
@@ -70,6 +76,7 @@ export function Demo({ id, name, thumb }: { id: string; name: string; thumb?: bo
         : photo ? <Photos id={id} play={on} name={name} /> : <Figure def={def} play={on} name={name} />}
       {overlay && <button className="playbtn overlay" onClick={toggle} aria-label={aria}>{label}</button>}
     </div>
+    {!thumb && approx && <p className="demo-approx">Showing the base movement{approx ? ` (${approx})` : ''}. Read the how-to for this step's changes.</p>}
     {!thumb && <div className="democap">
       {photo && <span className="credit">Photos: free-exercise-db (public domain)</span>}
       {video && <span className="credit">{ARMY_SOURCES[video].org.split(',')[0]}: {ARMY_SOURCES[video].title.replace(/ \(Marine Corps Force Fitness\)/,'').replace(/ \(.*$/,'')}</span>}

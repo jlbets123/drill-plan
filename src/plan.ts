@@ -1,6 +1,8 @@
 import { LIB, Ex, resolveId } from './data';
+import { LADDERS, LadderId, stepsOf } from './ladders';
+import { ProgState, laddersForDay, range, restFor } from './progression';
 export interface Answers { goal:string; gender:string; age:string; body:string; level:string; place:string; days:number; minutes:number; focus:string[]; units:'metric'|'imperial'; height:number; weight:number; target:number; }
-export interface Item { ex: Ex; sets:number; reps?:number; secs?:number; rest:number; }
+export interface Item { ex: Ex; sets:number; reps?:number; secs?:number; rest:number; ladder?:LadderId; lo?:number; hi?:number; perSide?:boolean; }
 export interface Day { week:number; day:number; title:string; items:Item[]; }
 const lvl = (a:Answers) => a.level==='beginner'?1:a.level==='intermediate'?2:3;
 const timed = new Set(['plank','mountainclimber','flutter','bearcrawl','jacks','swimmer']);
@@ -26,4 +28,20 @@ export function generate(a:Answers): Day[] {
       ...rec.map(e=>({ex:e,sets:1,secs:30,rest:5}))]});
   }
   return days;
+}
+
+/** Progression mode: keep the Prep Drill warm-up, conditioning and Recovery Drill; the main block becomes ladder work. */
+export function progDay(base: Day, p: ProgState, a: Answers): Day {
+  const prep = base.items.filter(i => i.ex.cat === 'prep');
+  const rec = base.items.filter(i => i.ex.cat === 'recovery');
+  const cond = base.items.filter(i => i.ex.cat === 'conditioning').slice(0, a.minutes >= 30 ? 2 : 1);
+  const ls = laddersForDay(p, a.days, base.day).filter(l => p.ladders[l]);
+  const lad: Item[] = ls.map(l => {
+    const lp = p.ladders[l]!; const steps = stepsOf(l, p.advancedHinge); const st = steps[Math.min(lp.stepIndex, steps.length - 1)];
+    const [lo, hi] = range(a.goal, st.unit);
+    const ex: Ex = { id: st.id, name: st.name, cat: 'strength', source: `${LADDERS[l].name} ladder · step ${lp.stepIndex + 1}/${steps.length}`, focus: [], level: 2,
+      how: st.how + (lp.tempo ? ' Bridge sessions: take 3 seconds to lower and pause 2 seconds at the hardest point.' : '') };
+    return { ex, sets: 3, ...(st.unit === 'secs' ? { secs: lp.target } : { reps: lp.target }), rest: restFor(a.goal), ladder: l, lo, hi, perSide: st.perSide };
+  });
+  return { ...base, title: `Progression: ${ls.map(l => LADDERS[l].name).join(' · ')}`, items: [...prep, ...lad, ...cond, ...rec] };
 }

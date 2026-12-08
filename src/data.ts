@@ -1,4 +1,4 @@
-export type Cat = 'prep' | 'conditioning' | 'core' | 'stability' | 'recovery';
+export type Cat = 'prep' | 'conditioning' | 'core' | 'stability' | 'recovery' | 'strength';
 export interface Ex { id: string; name: string; cat: Cat; source: string; focus: string[]; level: 1|2|3; how: string; }
 export const LIB: Ex[] = [
   // Preparation Drill (FM 7-22 / TC 3-22.20)

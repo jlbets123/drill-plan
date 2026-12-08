@@ -3,7 +3,11 @@
 import { A, AT, DemoDef, Frame, G, Joints, Lg, LT, Pt, Spec, SEG } from './rig';
 
 /** Drills shown with the two start/end photos from github.com/yuhonas/free-exercise-db. */
-export const PHOTO_DEMOS: Record<string, { src: string; note: string }> = {};
+export const PHOTO_DEMOS: Record<string, { src: string; note: string }> = {
+  push_onearm: { src: 'Single-Arm_Push-Up', note: 'free-exercise-db' },
+  pull_invstraight: { src: 'Inverted_Row', note: 'free-exercise-db' },
+  hg_nordic: { src: 'Natural_Glute_Ham_Raise', note: 'free-exercise-db' },
+};
 
 
 /** Official US Army demonstration footage (US government works, public domain, 17 U.S.C. 105). */
@@ -26,9 +30,15 @@ export const ARMY_SOURCES: Record<string, { org: string; title: string; channel:
   MCSSH: { org: 'U.S. Marine Corps', title: 'Side Straddle Hops (Marine Corps Force Fitness)', channel: 'DVIDS video 551825, VIRIN 170915-M-JT909-003', url: 'https://www.dvidshub.net/video/551825/side-straddle-hops' },
   MCBC: { org: 'U.S. Marine Corps', title: 'Bear Crawl (Marine Corps Force Fitness)', channel: 'DVIDS video 551361, VIRIN 170914-M-JT909-002', url: 'https://www.dvidshub.net/video/551361/bear-crawl' },
   MCHA: { org: 'U.S. Marine Corps', title: 'Hip Adduction (Marine Corps Force Fitness)', channel: 'DVIDS video 551395, VIRIN 170914-M-JT909-013', url: 'https://www.dvidshub.net/video/551395/hip-adduction' },
+  H2FIP: { org: 'U.S. Army', title: 'Incline Push-Up (H2F)', channel: 'U.S. Army Holistic Health and Fitness', url: 'https://www.youtube.com/watch?v=1WaXnLXOAMQ' },
+  H2FAP: { org: 'U.S. Army', title: 'Archer Push-Up (H2F)', channel: 'U.S. Army Holistic Health and Fitness', url: 'https://www.youtube.com/watch?v=8Lp075Q3BGg' },
+  FMFI: { org: 'U.S. Marine Corps, 2nd Marine Division', title: 'Follow Me Fitness: Incline Base Push-Up', channel: 'DVIDS, video by Cpl. David Delgadillo', url: 'https://www.dvidshub.net/video/590930/follow-me-fitness-incline-base-push-up' },
+  FMFC: { org: 'U.S. Marine Corps, 2nd Marine Division', title: 'Follow Me Fitness: Close Base Push-Up', channel: 'DVIDS, video by Cpl. David Delgadillo', url: 'https://www.dvidshub.net/video/592104/follow-me-fitness-close-base-push-up' },
+  FMFD: { org: 'U.S. Marine Corps, 2nd Marine Division', title: 'Follow Me Fitness: Decline Base Push-Up', channel: 'DVIDS, video by Cpl. David Delgadillo', url: 'https://www.dvidshub.net/video/590985/follow-me-fitness-decline-base-push-up' },
 };
 /** Drill id -> source key, for drills with a self-hosted clip in public/clips/<id>.{webm,mp4,webp}. */
 export const VIDEO_DEMOS: Record<string, string> = {
+  push_wall: 'H2FIP', push_incline: 'FMFI', push_close: 'FMFC', push_decline: 'FMFD', push_archer: 'H2FAP',
   airsquat: 'SQ',
   bendreach: 'PD',
   bentleg: 'PD',
