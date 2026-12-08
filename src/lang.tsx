@@ -1,11 +1,11 @@
 import { ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
-import { Key, Lang, Vars, localeOf, readLang, saveLang, translate, translateN } from './i18n';
+import { Key, Lang, Vars, htmlLangOf, localeOf, readLang, saveLang, translate, translateN } from './i18n';
 import { CAT_KEYS, TITLE_KEYS, VIEW_KEYS, exTextFor, nameForId, stepTextFor } from './localize';
 import { Ctx, I18n } from './useI18n';
 
 export function LangProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(() => readLang(typeof localStorage === 'undefined' ? null : localStorage, typeof navigator === 'undefined' ? null : (navigator.languages?.length ? navigator.languages : navigator.language)));
-  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
+  useEffect(() => { document.documentElement.lang = htmlLangOf(lang); }, [lang]);
   const setLang = useCallback((l: Lang) => { saveLang(typeof localStorage === 'undefined' ? null : localStorage, l); setLangState(l); }, []);
   const value = useMemo<I18n>(() => {
     const locale = localeOf(lang);

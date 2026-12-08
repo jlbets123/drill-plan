@@ -116,3 +116,5 @@ nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-w
 .ring small{text-align:center;max-width:100%}
 .replog .ring small.hint{font-size:9px;letter-spacing:.03em;margin-top:2px;opacity:.8}
 .langsw{margin-top:0}
+/* Short links in a header row (‹ Atrás, ✕ Salir, ‹ Volver al plan) never break between the arrow and the word. */
+.link{white-space:nowrap}

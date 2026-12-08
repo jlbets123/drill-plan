@@ -1,4 +1,4 @@
-import { DICT, EN, ES, Key, LANG_KEY, detectLang, readLang, saveLang, translate, translateN, Lang } from '../src/i18n';
+import { htmlLangOf, localeOf, DICT, EN, ES, Key, LANG_KEY, detectLang, readLang, saveLang, translate, translateN, Lang } from '../src/i18n';
 import { ES_DRILLS, ES_SOURCES, ES_STEPS } from '../src/content';
 import { LIB } from '../src/data';
 import { LADDERS } from '../src/ladders';
@@ -51,6 +51,9 @@ eq('first supported of the list wins (fr, es)', detectLang(['fr-FR', 'es-ES', 'e
 eq('first supported of the list wins (en, es)', detectLang(['en-GB', 'es']), 'en');
 eq('missing navigator -> en', detectLang(undefined), 'en');
 
+eq('html lang for Spanish is es-ES', htmlLangOf('es'), 'es-ES');
+eq('html lang for English is en', htmlLangOf('en'), 'en');
+eq('date/number locale for Spanish is es-ES', localeOf('es'), 'es-ES');
 // --- persistence: the toggle saves under drillplan.lang and nothing else
 const mem = () => { const m = new Map<string, string>(); const writes: string[] = []; return { m, writes, getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { writes.push(k); m.set(k, v); } }; };
 const st = mem();
@@ -83,12 +86,20 @@ eq('en returns the source text', exTextFor('en', LIB[0]), { name: LIB[0].name, s
 const prog = { id: 'push_incline', name: 'Incline Push-Up', cat: 'strength' as const, source: 'Push ladder · step 2/8', focus: [], level: 2 as const, how: 'x.', prog: { ladder: 'push', i: 2, n: 8, tempo: false } };
 eq('ladder item source is localized', exTextFor('es', prog).source, 'Escalera de Empuje · paso 2/8');
 eq('ladder item source en', exTextFor('en', prog).source, 'Push ladder · step 2/8');
-eq('tempo note appended in es', exTextFor('es', { ...prog, prog: { ...prog.prog, tempo: true } }).how.includes('Sesiones de puente'), true);
+eq('tempo note appended in es', exTextFor('es', { ...prog, prog: { ...prog.prog, tempo: true } }).how.includes('sesiones de puente'), true);
 eq('nameForId finds a drill', nameForId('es', 'burpee'), 'Burpee');
 eq('nameForId finds a step', nameForId('es', 'bar_pullup'), 'Dominada');
 eq('required fitness terms', ['sentadilla', 'flexi', 'plancha', 'zancada', 'dominada'].filter(w => !Object.values(DICT.es).concat(Object.values(ES_DRILLS).map(d => d.name), Object.values(ES_STEPS).map(d => d.name)).join(' ').toLowerCase().includes(w)), []);
 const langs: Lang[] = ['en', 'es'];
 eq('translate never returns an unreplaced key', langs.flatMap(l => en.filter(k => translate(l, k) === k)), []);
+
+
+// --- Castilian (Spain) wording: Latin-American terms and the old feature name must not come back
+const esAll = [...Object.values(ES), ...Object.values(ES_DRILLS).flatMap(d => [d.name, d.how]), ...Object.values(ES_STEPS).flatMap(d => [d.name, d.how]), ...Object.values(ES_SOURCES)];
+const L = '\\p{L}';
+const banned = new RegExp(`(?<!${L})(remero|jal[oó]n\\w*|jal(?:a|ar|as|e|es|ando)|piso|manijas?|barandal|trabad[oa]|ingres\\w*|agreg\\w*|sost[eé]n|ampárate|ustedes|meta|promedio|cuarto pequeño|barraca|párate|tempo|video|modo progresi[oó]n|modo progreso)(?!${L})`, 'iu');
+eq('no Latin-American terms or "modo progresión" in Spanish text', esAll.map(t => t.replace(/\{\w+\}/g, '')).filter(t => banned.test(t)), []);
+eq('feature is called "entrenamiento progresivo"', ['offer.b', 'offer.btn', 'ps.h', 'title.prog'].filter(k => !/entrenamiento progresivo/i.test(ES[k as Key])), []);
 
 console.log(fails ? `\n${fails} FAILED` : '\nall i18n tests passed');
 process.exit(fails ? 1 : 0);
