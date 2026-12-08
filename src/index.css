@@ -81,3 +81,14 @@ nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-w
 .summary{text-align:left;margin:12px 0}.mvup{display:flex;gap:6px;align-items:center;font-size:13px;margin-top:4px}
 .demo-approx{font-size:11px;margin:4px 0 0;opacity:.75}.demo-none{font-size:13px;padding:12px;border:1px dashed var(--line,#ccc);border-radius:10px;text-align:center}
 .fig-prop{fill:none;stroke:var(--ground);stroke-width:3;stroke-linecap:round}
+.kicker{display:block;letter-spacing:.16em;font-weight:800;color:var(--primary);font-size:12px;margin-top:10px}
+.sheet{display:flex;flex-direction:column}.sheetback{margin-top:auto;flex:none}
+/* Guided placement test */
+.ptests{display:flex;flex-direction:column;gap:8px;margin:12px 0}.ptestrow{display:flex;justify-content:space-between;gap:10px;align-items:baseline;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}.ptestrow small{display:block}
+.timerbtns{display:flex;gap:8px;justify-content:center}.timerbtns .ghost{width:auto;min-width:150px;margin-top:8px}
+.skiplink{display:block;margin:14px auto 0;text-decoration:underline}
+.unitlbl{font-size:13px;text-transform:uppercase;letter-spacing:.08em}
+.actionbar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;padding:6px 18px calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);z-index:10}
+.actionbar .cta{margin-top:6px}.actionbar .skiplink{margin-top:8px}
+.player.work:has(.actionbar){padding-bottom:170px}
+.how.compact{font-size:14px;line-height:1.4;padding:8px 12px;margin:6px 0}

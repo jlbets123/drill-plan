@@ -1,3 +1,4 @@
+import { placementTests } from '../src/placement';
 import { applyResult, placeFromTest, placeFromLevel, startAt, moveUp, range } from '../src/progression';
 let fails = 0;
 const eq = (name: string, a: unknown, b: unknown) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${ok ? '' : ` — got ${JSON.stringify(a)}, want ${JSON.stringify(b)}`}`); };
@@ -89,5 +90,13 @@ eq('7 pull-ups -> pull-up', placeFromTest({ hangSecs: 30, pullups: 7 }).bar, 4);
 eq('12 pull-ups -> chest-to-bar', placeFromTest({ hangSecs: 30, pullups: 12 }).bar, 5);
 eq('skip, Recruit', placeFromLevel('beginner').push, 1);
 eq('skip, Ranger', placeFromLevel('advanced').bar, 3);
+
+// Guided placement: test order, incline only after 0 push-ups, bar vs no bar
+const keys = (bar: boolean, pu?: number) => placementTests(bar, pu).map(t => t.key).join(',');
+eq('no bar order', keys(false), 'pushups,plankSecs,squats60,bridgeSecs,slBridge,proneRows');
+eq('no bar, 0 push-ups adds incline', keys(false, 0), 'pushups,inclineMax,plankSecs,squats60,bridgeSecs,slBridge,proneRows');
+eq('no bar, 5 push-ups no incline', keys(false, 5), 'pushups,plankSecs,squats60,bridgeSecs,slBridge,proneRows');
+eq('bar order', keys(true), 'pushups,plankSecs,squats60,bridgeSecs,slBridge,hangSecs,pullups');
+eq('timed tests: plank/bridge/hang stopwatch, squats countdown', placementTests(true, undefined).filter(t => t.timer).map(t => `${t.key}:${t.timer}`).join(','), 'plankSecs:up,squats60:down60,bridgeSecs:up,hangSecs:up');
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed'); if (fails) process.exit(1);

@@ -107,9 +107,11 @@ function AppArea({s,plan,up,prog,setProg,place}:{s:State;plan:Day[];up:(p:Partia
   const progOn=prog.enabled&&Object.keys(prog.ladders).length>0;
   const today=base&&progOn?progDay(base,prog,s.a):base;
   const gap=progOn?gapDays(prog):null;
-  if(playing) return <Player day={playing} info={setInfo} prog={prog} close={(ok,res,mv)=>{ if(ok){ up({done:{...s.done,[key(playing)]:new Date().toISOString()}}); if(res&&progOn) setProg(applyWorkout(prog,playing.items,res,mv??[],s.a.goal)); } setPlaying(null); }}/>;
-  return <main className="card app">
-    {info&&<Details ex={info} close={()=>setInfo(null)}/>}
+  // The drill detail sheet is rendered next to the player (not instead of it), so tapping a drill in the
+  // player's list opens it right away and closing it returns to the same set. Leaving the player closes the sheet.
+  const leave=(ok:boolean,res?:LadderResults,mv?:LadderId[])=>{ if(ok&&playing){ up({done:{...s.done,[key(playing)]:new Date().toISOString()}}); if(res&&progOn) setProg(applyWorkout(prog,playing.items,res,mv??[],s.a.goal)); } setPlaying(null); setInfo(null); };
+  return <>
+  {playing?<Player day={playing} info={setInfo} prog={prog} close={leave}/>:<main className="card app">
     {tab==='today'&&(today?<>
       <small className="muted">WEEK {today.week} · DAY {today.day}</small><h1>{today.title}</h1>
       <p className="muted">{today.items.length} drills · ~{s.a.minutes} min · {progOn&&prog.pullupBar?'pull-up bar':'no equipment'}</p>
@@ -135,7 +137,9 @@ function AppArea({s,plan,up,prog,setProg,place}:{s:State;plan:Day[];up:(p:Partia
       <button className="ghost danger" onClick={()=>{localStorage.removeItem(KEY);localStorage.removeItem(PROG_KEY);location.reload();}}>Reset everything</button>
       <div className="about"><b>About &amp; credits</b><br/>Drill Plan is a free, open-source bodyweight military PT app. Your progress stays on this device. Drills follow the public-domain US Army physical readiness field manuals.<br/><br/><b>Video demos</b> are short silent clips, cropped and shortened. Most are cut from official U.S. Army and U.S. Marine Corps demonstration videos (the Marine clips are Marine Corps Force Fitness videos listed on DVIDS), which as works of the U.S. Government are public domain (17 U.S.C. §105). Burpee and Squat Thrust come from Wikimedia Commons under CC BY-SA, and Flutter Kicks from an Army National Guard "Guard Your Health" video found on YouTube:<ul className="srcs">{Object.values(ARMY_SOURCES).map(s => <li key={s.url}>{s.org}: <a href={s.url} target="_blank" rel="noopener noreferrer">{s.title}</a> ({s.channel})</li>)}</ul>The two CC BY-SA clips stay under CC BY-SA 4.0 / 3.0. Progression steps: Shrimp Squat is cut from "Basic single leg squat.webm" by RickyBennison (Wikimedia Commons, CC BY-SA 4.0, cropped and shortened; the clip stays under CC BY-SA 4.0). Photo pairs (One-Arm Push-Up, Inverted Row, Sliding Leg Curl, Nordic Curl) are from free-exercise-db, released into the public domain under the Unlicense. Steps with no free footage use Drill Plan's own drawings. The appearance of U.S. Department of Defense (DoD) visual information does not imply or constitute DoD endorsement. Drill Plan is not affiliated with the U.S. Army or the U.S. Marine Corps. Demos are illustrations only; stop if something hurts.</div></>}
     <nav>{(['today','library','progress','settings'] as const).map(t=><button key={t} className={tab===t?'on':''} onClick={()=>setTab(t)}>{t}</button>)}</nav>
-  </main>;
+  </main>}
+  {info&&<Details ex={info} close={()=>setInfo(null)} back={playing?'Back to workout':tab==='library'?'Back to library':'Back to plan'}/>}
+  </>;
 }
 
 
@@ -208,12 +212,14 @@ function Player({day,close,info,prog}:{day:Day;close:(ok:boolean,res?:LadderResu
   </main>;
 }
 
-function Details({ex,close}:{ex:Ex;close:()=>void}){
-  return <div className="sheet" role="dialog" aria-modal="true" aria-label={ex.name}>
-    <div className="row"><button className="link" onClick={close} autoFocus>‹ Back</button><span className={'pill '+ex.cat}>{ex.cat}</span></div>
-    <small className="muted">{ex.source.toUpperCase()}</small><h1>{ex.name}</h1>
+function Details({ex,close,back}:{ex:Ex;close:()=>void;back:string}){
+  return <div className="sheet" role="dialog" aria-modal="true" aria-label={`How to do it: ${ex.name}`}>
+    <div className="row"><button className="link" onClick={close} autoFocus>‹ {back}</button><span className={'pill '+ex.cat}>{ex.cat}</span></div>
+    <small className="muted kicker">HOW TO DO IT</small><h1>{ex.name}</h1>
+    <small className="muted">{ex.source.toUpperCase()}</small>
     <Demo key={ex.id} id={ex.id} name={ex.name}/>
     <p className="how">{ex.how}</p>
     {ex.cat==='strength'?null:<p className="muted">Works: {ex.focus.join(', ')} · level {ex.level}/3 · no equipment</p>}
+    <button className="cta sticky sheetback" onClick={close}>{back}</button>
   </div>;
 }
