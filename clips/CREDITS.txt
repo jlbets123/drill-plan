@@ -1,14 +1,25 @@
-Video clips in this folder were cut from official U.S. Army demonstration videos.
-Works of the U.S. Government are in the public domain (17 U.S.C. 105).
+Video clips in this folder are cropped, shortened, silent excerpts.
+U.S. Army and U.S. Marine Corps clips are works of the U.S. Government (public domain, 17 U.S.C. 105).
 The appearance of U.S. Department of Defense (DoD) visual information does not imply or constitute DoD endorsement.
+Marine clips: Marine Corps Force Fitness videos, DVIDS listings (Quantico, VA; filenames DOD_*).
+burpee.* and squatthrust.* are derived from Wikimedia Commons files licensed CC BY-SA 4.0 / CC BY-SA 3.0 and remain under those licenses.
+flutter.* is from an Army National Guard 'Guard Your Health' video found on YouTube (provenance not independently verified).
 
-- Preparation Drill (US Army Physical Fitness School): https://www.youtube.com/watch?v=s6HlWmhyHy4
-- Conditioning Drill 1 (US Army Physical Fitness School): https://www.youtube.com/watch?v=znURygmJ3eQ
-- Conditioning Drill 2 (US Army Physical Fitness School): https://www.youtube.com/watch?v=mHMcNbZ5eRU
-- Shoulder Stability Drill (US Army Physical Fitness School): https://www.youtube.com/watch?v=23H5aUgsTGg
-- Recovery Drill (US Army Physical Fitness School): https://www.youtube.com/watch?v=Fm9-lRXBxGY
-- Hip Stability Drill Exercise 1 - Lateral Leg Raise (U.S. Army Holistic Health and Fitness): https://www.youtube.com/watch?v=OqoMSPjQxps
-- Hand Release Push Up (U.S. Army Holistic Health and Fitness): https://www.youtube.com/watch?v=A9mr_x879Ug
-- Plank Final (U.S. Army Holistic Health and Fitness): https://www.youtube.com/watch?v=d6Yxa7RJvTo
-- Squat Final (U.S. Army Holistic Health and Fitness): https://www.youtube.com/watch?v=LDd-6y5wF84
-- Pushup Situp Drill Exercise 1 - Pushup Situp Drill (U.S. Army Holistic Health and Fitness): https://www.youtube.com/watch?v=UxMhMqxum9E
+- U.S. Army: Preparation Drill (US Army Physical Fitness School): https://www.youtube.com/watch?v=s6HlWmhyHy4
+- U.S. Army: Conditioning Drill 1 (US Army Physical Fitness School): https://www.youtube.com/watch?v=znURygmJ3eQ
+- U.S. Army: Conditioning Drill 2 (US Army Physical Fitness School): https://www.youtube.com/watch?v=mHMcNbZ5eRU
+- U.S. Army: Shoulder Stability Drill (US Army Physical Fitness School): https://www.youtube.com/watch?v=23H5aUgsTGg
+- U.S. Army: Recovery Drill (US Army Physical Fitness School): https://www.youtube.com/watch?v=Fm9-lRXBxGY
+- U.S. Army: Hip Stability Drill Exercise 1 - Lateral Leg Raise (U.S. Army Holistic Health and Fitness): https://www.youtube.com/watch?v=OqoMSPjQxps
+- U.S. Army: Hand Release Push Up (U.S. Army Holistic Health and Fitness): https://www.youtube.com/watch?v=A9mr_x879Ug
+- U.S. Army: Plank Final (U.S. Army Holistic Health and Fitness): https://www.youtube.com/watch?v=d6Yxa7RJvTo
+- U.S. Army: Squat Final (U.S. Army Holistic Health and Fitness): https://www.youtube.com/watch?v=LDd-6y5wF84
+- U.S. Army: Pushup Situp Drill Exercise 1 - Pushup Situp Drill (U.S. Army Holistic Health and Fitness): https://www.youtube.com/watch?v=UxMhMqxum9E
+- Army National Guard: Guard Soldier Demonstrates How to Do Flutter Kicks the Right Way (YouTube channel "Guard Your Health" (Army National Guard Chief Surgeon's Office program); source as found): https://www.youtube.com/watch?v=ivepRnKgEGk
+- Wikimedia Commons, CC BY-SA 4.0: "CrossFit Burpee.webm" by Taco fleur (clip cropped and shortened) (free license, attribution and share-alike): https://commons.wikimedia.org/wiki/File:CrossFit_Burpee.webm
+- Wikimedia Commons, CC BY-SA 3.0: "Burpee How To.webm" by Gyglim (squat-thrust portion, cropped and shortened) (free license, attribution and share-alike): https://commons.wikimedia.org/wiki/File:Burpee_How_To.webm
+- U.S. Army: Quadruped Fire Hydrant (U.S. Army Holistic Health and Fitness (P3T)): https://www.youtube.com/watch?v=kLhQwr3bz2Q
+- U.S. Marine Corps: Eight Count Body Builders (Marine Corps Force Fitness) (DVIDS video 558562, VIRIN 171016-M-JT909-005): https://www.dvidshub.net/video/558562/eight-count-body-builders
+- U.S. Marine Corps: Side Straddle Hops (Marine Corps Force Fitness) (DVIDS video 551825, VIRIN 170915-M-JT909-003): https://www.dvidshub.net/video/551825/side-straddle-hops
+- U.S. Marine Corps: Bear Crawl (Marine Corps Force Fitness) (DVIDS video 551361, VIRIN 170914-M-JT909-002): https://www.dvidshub.net/video/551361/bear-crawl
+- U.S. Marine Corps: Hip Adduction (Marine Corps Force Fitness) (DVIDS video 551395, VIRIN 170914-M-JT909-013): https://www.dvidshub.net/video/551395/hip-adduction
