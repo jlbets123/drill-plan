@@ -64,6 +64,6 @@ export function Demo({ id, name, thumb }: { id: string; name: string; thumb?: bo
       : photo ? <Photos id={id} play={on} name={name} /> : <Figure def={def} play={on} name={name} />}
     {!thumb && <button className="playbtn" onClick={() => setPlay(!play)} aria-label={play ? `Pause ${name} demo` : `Play ${name} demo`}>{play ? '❚❚' : '▶ Play demo'}</button>}
     {!thumb && photo && <span className="credit">Photos: free-exercise-db (public domain)</span>}
-    {!thumb && video && <span className="credit">U.S. Army: {ARMY_SOURCES[video].title}</span>}
+    {!thumb && video && <span className="credit">{ARMY_SOURCES[video].org.split(',')[0]}: {ARMY_SOURCES[video].title.replace(/ \(Marine Corps Force Fitness\)/,'').replace(/ \(.*$/,'')}</span>}
   </div>;
 }

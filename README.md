@@ -21,24 +21,31 @@ Light is the default. Settings has a Light / Dark / System toggle; the choice is
 
 ## Exercise demos and credits
 
-Every one of the 37 drills has a small looping demo, all self-hosted (no third-party requests; the CSP is `default-src 'self'` plus `media-src 'self'`). Fallback order: Army video clip, then photo, then drawing.
+Every one of the 36 drills has a small looping video demo, all self-hosted (no third-party requests; the CSP is `default-src 'self'` plus `media-src 'self'`). The original stick-figure drawings (`src/rig.ts`, `src/demos.ts`) remain only as a code fallback if a clip is ever missing.
 
-- **28 drills use short silent video clips** cut from official U.S. Army demonstration videos (US Army Physical Fitness School and U.S. Army Holistic Health and Fitness channels). Works of the U.S. Government are public domain (17 U.S.C. §105). Each clip is cropped, has no audio, is 480 px wide, is encoded as WebM (VP9) and MP4 (H.264), and has a WebP poster frame (`public/clips/`, about 5 MB total, each clip under 300 KB). Sources:
-  - [Preparation Drill](https://www.youtube.com/watch?v=s6HlWmhyHy4) (US Army Physical Fitness School)
-  - [Conditioning Drill 1](https://www.youtube.com/watch?v=znURygmJ3eQ) (US Army Physical Fitness School)
-  - [Conditioning Drill 2](https://www.youtube.com/watch?v=mHMcNbZ5eRU) (US Army Physical Fitness School)
-  - [Shoulder Stability Drill](https://www.youtube.com/watch?v=23H5aUgsTGg) (US Army Physical Fitness School)
-  - [Recovery Drill](https://www.youtube.com/watch?v=Fm9-lRXBxGY) (US Army Physical Fitness School)
-  - [Hip Stability Drill Exercise 1 - Lateral Leg Raise](https://www.youtube.com/watch?v=OqoMSPjQxps) (U.S. Army Holistic Health and Fitness)
-  - [Hand Release Push Up](https://www.youtube.com/watch?v=A9mr_x879Ug) (U.S. Army Holistic Health and Fitness)
-  - [Plank Final](https://www.youtube.com/watch?v=d6Yxa7RJvTo) (U.S. Army Holistic Health and Fitness)
-  - [Squat Final](https://www.youtube.com/watch?v=LDd-6y5wF84) (U.S. Army Holistic Health and Fitness)
-  - [Pushup Situp Drill Exercise 1 - Pushup Situp Drill](https://www.youtube.com/watch?v=UxMhMqxum9E) (U.S. Army Holistic Health and Fitness)
+- **Video clips** (`public/clips/`, WebM + MP4 + WebP poster, silent, 480 px wide, each under 300 KB) are cropped excerpts of: official U.S. Army demonstration videos (US Army Physical Fitness School and U.S. Army Holistic Health and Fitness YouTube channels) and U.S. Marine Corps Force Fitness videos on DVIDS (U.S. Government works, public domain, 17 U.S.C. §105); two Wikimedia Commons videos (Burpee, Squat Thrust) under CC BY-SA, which keep their share-alike license; and one Army National Guard "Guard Your Health" video found on YouTube (Flutter Kicks; provenance not independently verified). Sources:
+  - U.S. Army: [Preparation Drill](https://www.youtube.com/watch?v=s6HlWmhyHy4) (US Army Physical Fitness School)
+  - U.S. Army: [Conditioning Drill 1](https://www.youtube.com/watch?v=znURygmJ3eQ) (US Army Physical Fitness School)
+  - U.S. Army: [Conditioning Drill 2](https://www.youtube.com/watch?v=mHMcNbZ5eRU) (US Army Physical Fitness School)
+  - U.S. Army: [Shoulder Stability Drill](https://www.youtube.com/watch?v=23H5aUgsTGg) (US Army Physical Fitness School)
+  - U.S. Army: [Recovery Drill](https://www.youtube.com/watch?v=Fm9-lRXBxGY) (US Army Physical Fitness School)
+  - U.S. Army: [Hip Stability Drill Exercise 1 - Lateral Leg Raise](https://www.youtube.com/watch?v=OqoMSPjQxps) (U.S. Army Holistic Health and Fitness)
+  - U.S. Army: [Hand Release Push Up](https://www.youtube.com/watch?v=A9mr_x879Ug) (U.S. Army Holistic Health and Fitness)
+  - U.S. Army: [Plank Final](https://www.youtube.com/watch?v=d6Yxa7RJvTo) (U.S. Army Holistic Health and Fitness)
+  - U.S. Army: [Squat Final](https://www.youtube.com/watch?v=LDd-6y5wF84) (U.S. Army Holistic Health and Fitness)
+  - U.S. Army: [Pushup Situp Drill Exercise 1 - Pushup Situp Drill](https://www.youtube.com/watch?v=UxMhMqxum9E) (U.S. Army Holistic Health and Fitness)
+  - Army National Guard: [Guard Soldier Demonstrates How to Do Flutter Kicks the Right Way](https://www.youtube.com/watch?v=ivepRnKgEGk) (YouTube channel "Guard Your Health" (Army National Guard Chief Surgeon's Office program); source as found)
+  - Wikimedia Commons, CC BY-SA 4.0: ["CrossFit Burpee.webm" by Taco fleur (clip cropped and shortened)](https://commons.wikimedia.org/wiki/File:CrossFit_Burpee.webm) (free license, attribution and share-alike)
+  - Wikimedia Commons, CC BY-SA 3.0: ["Burpee How To.webm" by Gyglim (squat-thrust portion, cropped and shortened)](https://commons.wikimedia.org/wiki/File:Burpee_How_To.webm) (free license, attribution and share-alike)
+  - U.S. Army: [Quadruped Fire Hydrant](https://www.youtube.com/watch?v=kLhQwr3bz2Q) (U.S. Army Holistic Health and Fitness (P3T))
+  - U.S. Marine Corps: [Eight Count Body Builders (Marine Corps Force Fitness)](https://www.dvidshub.net/video/558562/eight-count-body-builders) (DVIDS video 558562, VIRIN 171016-M-JT909-005)
+  - U.S. Marine Corps: [Side Straddle Hops (Marine Corps Force Fitness)](https://www.dvidshub.net/video/551825/side-straddle-hops) (DVIDS video 551825, VIRIN 170915-M-JT909-003)
+  - U.S. Marine Corps: [Bear Crawl (Marine Corps Force Fitness)](https://www.dvidshub.net/video/551361/bear-crawl) (DVIDS video 551361, VIRIN 170914-M-JT909-002)
+  - U.S. Marine Corps: [Hip Adduction (Marine Corps Force Fitness)](https://www.dvidshub.net/video/551395/hip-adduction) (DVIDS video 551395, VIRIN 170914-M-JT909-013)
 
-  The appearance of U.S. Department of Defense (DoD) visual information does not imply or constitute DoD endorsement. This project is not affiliated with the U.S. Army.
-- **Walking Lunge uses photos** (start/end frames crossfaded) from [free-exercise-db](https://github.com/yuhonas/free-exercise-db) by yuhonas, released under the Unlicense / public domain (license copy: `public/demos/LICENSE-free-exercise-db.txt`).
-- **The other 8 drills use original animated stick figures** drawn by this project (`src/rig.ts`, `src/demos.ts`), rendered as inline SVG with SMIL animation. These are drills where no clear official clip was found (for example Bent-Leg Lateral Raise, Medial Leg Raise, Bear Crawl and the 8-Count Push-Up).
-- Clips are `muted loop playsinline preload="none"` and only attach their sources when scrolled near the screen (IntersectionObserver). With `prefers-reduced-motion` on, demos show the poster or still frame with a "Play demo" button.
+  The Marine clips were matched to their DVIDS listings (same descriptions, DoD filenames and VIRINs, Quantico, VA). The appearance of U.S. Department of Defense (DoD) visual information does not imply or constitute DoD endorsement. This project is not affiliated with the U.S. Army or the U.S. Marine Corps.
+- Clips are `muted loop playsinline preload="none"` and attach their sources only when scrolled near the screen. With `prefers-reduced-motion` on, demos show the poster with a "Play demo" button.
+- **Changes from the first version:** Walking Lunge was dropped (no clear loopable footage) and maps to Forward Lunge; Bent-Leg Lateral Raise became the Fire Hydrant. Old ids are mapped to the new ones when saved data loads (`LEGACY_IDS` in `src/data.ts`) and a day never contains the same drill twice.
 - Drill names and descriptions follow the public-domain US Army physical readiness field manuals (FM 7-22 / TC 3-22.20).
 
 Demos are illustrations only; stop if something hurts.

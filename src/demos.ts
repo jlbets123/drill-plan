@@ -3,29 +3,29 @@
 import { A, AT, DemoDef, Frame, G, Joints, Lg, LT, Pt, Spec, SEG } from './rig';
 
 /** Drills shown with the two start/end photos from github.com/yuhonas/free-exercise-db. */
-export const PHOTO_DEMOS: Record<string, { src: string; note: string }> = {
-  pushup: { src: 'Pushups', note: 'Standard push-up' },
-  airsquat: { src: 'Bodyweight_Squat', note: 'Bodyweight squat (hands behind head in the photo)' },
-  walklunge: { src: 'Bodyweight_Walking_Lunge', note: 'Bodyweight walking lunge' },
-  mountainclimber: { src: 'Mountain_Climbers', note: 'Mountain climbers' },
-  situp: { src: 'Sit-Up', note: 'Sit-up (hands behind head and feet anchored in the photo)' },
-  vup: { src: 'Jackknife_Sit-Up', note: 'Jackknife sit-up (V-up)' },
-  overhead: { src: 'Triceps_Stretch', note: 'Overhead triceps / arm pull stretch' },
-};
+export const PHOTO_DEMOS: Record<string, { src: string; note: string }> = {};
 
 
 /** Official US Army demonstration footage (US government works, public domain, 17 U.S.C. 105). */
-export const ARMY_SOURCES: Record<string, { title: string; channel: string; url: string }> = {
-  PD: { title: 'Preparation Drill', channel: 'US Army Physical Fitness School', url: 'https://www.youtube.com/watch?v=s6HlWmhyHy4' },
-  CD1: { title: 'Conditioning Drill 1', channel: 'US Army Physical Fitness School', url: 'https://www.youtube.com/watch?v=znURygmJ3eQ' },
-  CD2: { title: 'Conditioning Drill 2', channel: 'US Army Physical Fitness School', url: 'https://www.youtube.com/watch?v=mHMcNbZ5eRU' },
-  SSD: { title: 'Shoulder Stability Drill', channel: 'US Army Physical Fitness School', url: 'https://www.youtube.com/watch?v=23H5aUgsTGg' },
-  RD: { title: 'Recovery Drill', channel: 'US Army Physical Fitness School', url: 'https://www.youtube.com/watch?v=Fm9-lRXBxGY' },
-  LLR: { title: 'Hip Stability Drill Exercise 1 - Lateral Leg Raise', channel: 'U.S. Army Holistic Health and Fitness', url: 'https://www.youtube.com/watch?v=OqoMSPjQxps' },
-  HRP: { title: 'Hand Release Push Up', channel: 'U.S. Army Holistic Health and Fitness', url: 'https://www.youtube.com/watch?v=A9mr_x879Ug' },
-  PL: { title: 'Plank Final', channel: 'U.S. Army Holistic Health and Fitness', url: 'https://www.youtube.com/watch?v=d6Yxa7RJvTo' },
-  SQ: { title: 'Squat Final', channel: 'U.S. Army Holistic Health and Fitness', url: 'https://www.youtube.com/watch?v=LDd-6y5wF84' },
-  PUSU: { title: 'Pushup Situp Drill Exercise 1 - Pushup Situp Drill', channel: 'U.S. Army Holistic Health and Fitness', url: 'https://www.youtube.com/watch?v=UxMhMqxum9E' },
+export const ARMY_SOURCES: Record<string, { org: string; title: string; channel: string; url: string }> = {
+  PD: { org: 'U.S. Army', title: 'Preparation Drill', channel: 'US Army Physical Fitness School', url: 'https://www.youtube.com/watch?v=s6HlWmhyHy4' },
+  CD1: { org: 'U.S. Army', title: 'Conditioning Drill 1', channel: 'US Army Physical Fitness School', url: 'https://www.youtube.com/watch?v=znURygmJ3eQ' },
+  CD2: { org: 'U.S. Army', title: 'Conditioning Drill 2', channel: 'US Army Physical Fitness School', url: 'https://www.youtube.com/watch?v=mHMcNbZ5eRU' },
+  SSD: { org: 'U.S. Army', title: 'Shoulder Stability Drill', channel: 'US Army Physical Fitness School', url: 'https://www.youtube.com/watch?v=23H5aUgsTGg' },
+  RD: { org: 'U.S. Army', title: 'Recovery Drill', channel: 'US Army Physical Fitness School', url: 'https://www.youtube.com/watch?v=Fm9-lRXBxGY' },
+  LLR: { org: 'U.S. Army', title: 'Hip Stability Drill Exercise 1 - Lateral Leg Raise', channel: 'U.S. Army Holistic Health and Fitness', url: 'https://www.youtube.com/watch?v=OqoMSPjQxps' },
+  HRP: { org: 'U.S. Army', title: 'Hand Release Push Up', channel: 'U.S. Army Holistic Health and Fitness', url: 'https://www.youtube.com/watch?v=A9mr_x879Ug' },
+  PL: { org: 'U.S. Army', title: 'Plank Final', channel: 'U.S. Army Holistic Health and Fitness', url: 'https://www.youtube.com/watch?v=d6Yxa7RJvTo' },
+  SQ: { org: 'U.S. Army', title: 'Squat Final', channel: 'U.S. Army Holistic Health and Fitness', url: 'https://www.youtube.com/watch?v=LDd-6y5wF84' },
+  PUSU: { org: 'U.S. Army', title: 'Pushup Situp Drill Exercise 1 - Pushup Situp Drill', channel: 'U.S. Army Holistic Health and Fitness', url: 'https://www.youtube.com/watch?v=UxMhMqxum9E' },
+  GYH: { org: 'Army National Guard', title: 'Guard Soldier Demonstrates How to Do Flutter Kicks the Right Way', channel: 'YouTube channel "Guard Your Health" (Army National Guard Chief Surgeon\'s Office program); source as found', url: 'https://www.youtube.com/watch?v=ivepRnKgEGk' },
+  WBP: { org: 'Wikimedia Commons, CC BY-SA 4.0', title: '"CrossFit Burpee.webm" by Taco fleur (clip cropped and shortened)', channel: 'free license, attribution and share-alike', url: 'https://commons.wikimedia.org/wiki/File:CrossFit_Burpee.webm' },
+  WST: { org: 'Wikimedia Commons, CC BY-SA 3.0', title: '"Burpee How To.webm" by Gyglim (squat-thrust portion, cropped and shortened)', channel: 'free license, attribution and share-alike', url: 'https://commons.wikimedia.org/wiki/File:Burpee_How_To.webm' },
+  FH: { org: 'U.S. Army', title: 'Quadruped Fire Hydrant', channel: 'U.S. Army Holistic Health and Fitness (P3T)', url: 'https://www.youtube.com/watch?v=kLhQwr3bz2Q' },
+  MC8: { org: 'U.S. Marine Corps', title: 'Eight Count Body Builders (Marine Corps Force Fitness)', channel: 'DVIDS video 558562, VIRIN 171016-M-JT909-005', url: 'https://www.dvidshub.net/video/558562/eight-count-body-builders' },
+  MCSSH: { org: 'U.S. Marine Corps', title: 'Side Straddle Hops (Marine Corps Force Fitness)', channel: 'DVIDS video 551825, VIRIN 170915-M-JT909-003', url: 'https://www.dvidshub.net/video/551825/side-straddle-hops' },
+  MCBC: { org: 'U.S. Marine Corps', title: 'Bear Crawl (Marine Corps Force Fitness)', channel: 'DVIDS video 551361, VIRIN 170914-M-JT909-002', url: 'https://www.dvidshub.net/video/551361/bear-crawl' },
+  MCHA: { org: 'U.S. Marine Corps', title: 'Hip Adduction (Marine Corps Force Fitness)', channel: 'DVIDS video 551395, VIRIN 170914-M-JT909-013', url: 'https://www.dvidshub.net/video/551395/hip-adduction' },
 };
 /** Drill id -> source key, for drills with a self-hosted clip in public/clips/<id>.{webm,mp4,webp}. */
 export const VIDEO_DEMOS: Record<string, string> = {
@@ -57,6 +57,14 @@ export const VIDEO_DEMOS: Record<string, string> = {
   vup: 'CD1',
   windmill: 'PD',
   yshoulder: 'SSD',
+  firehydrant: 'FH',
+  flutter: 'GYH',
+  burpee: 'WBP',
+  squatthrust: 'WST',
+  '8count': 'MC8',
+  jacks: 'MCSSH',
+  bearcrawl: 'MCBC',
+  medialleg: 'MCHA',
 };
 
 const base = (o: Partial<Spec> = {}): Spec => ({ hip: [120, 88], torso: -90, head: -90, ts: 1, arm: A(90, 90), arm2: A(90, 90), leg: LT(120, G, -1, 0), leg2: LT(120, G, -1, 0), ...o });
@@ -122,14 +130,6 @@ const twist = (phi: number, toward: 1 | -1): Joints => {
   return { hip, neck, head: [93, y - 6], arm: [neck, [neck[0] - 4, y + 1], [neck[0] - 9, y + 1]], arm2: [neck, [neck[0] + 8, y - 1], [neck[0] + 16, y - 3]], leg: leg(0, 0), leg2: leg(3, -3) };
 };
 
-// Bent-Leg Lateral Raise, side-lying (Army Hip Stability Drill), seen from the front.
-// Thighs point toward the viewer, so they look short; the top leg lifts toward the ceiling.
-const hydrant = (up: number): Joints => {
-  const hip: Pt = [140, G - 12], neck: Pt = [92, G - 10];
-  const kY = G - 10 - 30 * up, aY = G - 6 - 26 * up;
-  return { hip, neck, head: [74, G - 22], arm: [neck, [76, G - 30], [66, G - 32]], arm2: [neck, [112, G - 14], [128, G - 18]],
-    leg: [hip, [162, kY], [184, aY], [190, aY]], leg2: [[140, G - 8], [162, G - 4], [184, G - 2], [190, G - 2]] };
-};
 
 export const SVG_DEMOS: Record<string, DemoDef> = {
   bendreach: { dur: 3.2, still: 1, frames: R(
@@ -184,7 +184,6 @@ export const SVG_DEMOS: Record<string, DemoDef> = {
   medialleg: { dur: 3, still: 1, frames: R(
     supine({ arm: A(0, 0), arm2: A(180, 180), leg: Lg(-62, 62, 0), leg2: Lg(0, 0, -20) }),
     supine({ arm: A(0, 0), arm2: A(180, 180), leg: Lg(-62, 62, 0), leg2: Lg(-18, -18, -40) })) },
-  bentlegraise: { view: 'Side-lying, seen from the front', dur: 3.4, still: 1, frames: R(hydrant(0), hydrant(1), hydrant(0)) },
   ishoulder: { dur: 3, still: 1, frames: R(
     prone({ torso: -1, head: -30, arm: A(-2, -2), arm2: A(-2, -2) }),
     prone({ torso: -8, head: -36, arm: A(-22, -22), arm2: A(-22, -22), leg: Lg(180, 180, 180), leg2: Lg(180, 180, 180) })) },
@@ -193,13 +192,8 @@ export const SVG_DEMOS: Record<string, DemoDef> = {
   '8count': { dur: 9, still: 5, frames: R(
     stand(), squatHands(), plank(), plank(G - 16), plank(),
     plank(G - 46, { leg: LT(FX - 8, G - 16, -1, 90), leg2: LT(FX + 8, G - 9, -1, 90) }), plank(), squatHands(), stand()) },
-  burpee: { dur: 6, still: 2, frames: R(stand(), squatHands(), plank(), plank(G - 16), plank(), squatHands(), jump()) },
-  squatthrust: { dur: 4.4, still: 2, frames: R(stand(), squatHands(), plank(), squatHands()) },
   hrpu: { dur: 6, still: 2, frames: R(
     plank(), plank(G - 16), plank(G - 16, { arm: AT(HX, G - 17, 1), arm2: AT(HX, G - 17, 1) }), plank(G - 16), plank()) },
-  flutter: { dur: 1.1, still: 0, frames: R(
-    supine({ arm: A(0, 0), arm2: A(0, 0), leg: Lg(-9, -9, -80), leg2: Lg(-22, -22, -80) }),
-    supine({ arm: A(0, 0), arm2: A(0, 0), leg: Lg(-22, -22, -80), leg2: Lg(-9, -9, -80) })) },
   plank: { dur: 2.4, still: 0, frames: (() => {
     const f = (dy: number): Spec => { const p = plank(G - 27 + dy); return { ...p, arm: A(90, 0), arm2: A(90, 0) }; };
     return R(f(0), f(-1.6), f(0));
