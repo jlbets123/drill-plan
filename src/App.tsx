@@ -204,10 +204,10 @@ function Player({day,close,info,prog}:{day:Day;close:(ok:boolean,res?:LadderResu
     {note&&<p className="note" role="status">{note}</p>}
     {ph.kind==='work'&&<p className="how">{ex.how}</p>}
     {ph.kind==='rest'&&nextEx&&<p className="muted">Next: <b>{nextEx.item.ex.name}</b></p>}
-    <div className="ctrls">
+    <div className="actionbar playerbar"><div className="ctrls">
       <button className="ghost" disabled={!i} onClick={()=>setI(i-1)}>‹ Prev</button>
       {dur>0&&<button className="ghost" onClick={()=>setRun(!run)}>{run?'Pause':'Resume'}</button>}
-      <button className="cta" onClick={complete}>{ph.kind==='work'&&ph.item.reps?(lad?'Log set':'Done'):lad&&ph.kind==='work'?'Done':'Skip ›'}</button></div>
+      <button className="cta" onClick={complete}>{ph.kind==='work'&&ph.item.reps?(lad?'Log set':'Done'):lad&&ph.kind==='work'?'Done':'Skip ›'}</button></div></div>
     <ul className="list small">{day.items.map((it,n)=><li key={n} className={it===ph.item?'cur':''}><button className="rowbtn" onClick={()=>info(it.ex)}><b>{it.ex.name}</b></button><span className="muted">{it.sets}×{it.reps?it.reps:it.secs+'s'}</span></li>)}</ul>
   </main>;
 }

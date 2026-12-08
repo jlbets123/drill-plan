@@ -92,3 +92,17 @@ nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-w
 .actionbar .cta{margin-top:6px}.actionbar .skiplink{margin-top:8px}
 .player.work:has(.actionbar){padding-bottom:170px}
 .how.compact{font-size:14px;line-height:1.4;padding:8px 12px;margin:6px 0}
+/* Workout player: Prev / Pause / Done pinned to the bottom so they are always on screen (work and rest). */
+.player .actionbar.playerbar .ctrls{gap:8px}
+.player:has(> .actionbar){padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+/* Short phones: compact the player (hide the app logo bar, smaller demo and spacing) so the rep logger and ring stay above the pinned buttons. */
+@media (max-height: 740px){
+  .shell:has(> .player) > header{display:none}
+  .player{padding-top:8px}
+  .player h1{margin:6px 0 4px}
+  .player .demowrap{margin:6px 0}
+  .player .ring{width:104px;height:104px;margin:6px auto}
+  .player .ring b{font-size:34px}
+  .player .rung{margin:2px 0 4px}
+  .player .how{padding:10px 12px;font-size:14px;line-height:1.4}
+}
