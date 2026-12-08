@@ -58,12 +58,22 @@ export function Demo({ id, name, thumb }: { id: string; name: string; thumb?: bo
   const video = VIDEO_DEMOS[id], photo = !video && hasPhoto(id), def = SVG_DEMOS[id];
   if (!video && !photo && !def) return null;
   const on = play && !thumb;
-  return <div className={'demo' + (thumb ? ' thumb' : '')}>
-    {video ? (thumb ? <img className="poster" src={url2(`clips/${id}.webp`)} width="480" height="270" loading="lazy" decoding="async" alt="" />
-      : <Clip id={id} play={on} name={name} />)
-      : photo ? <Photos id={id} play={on} name={name} /> : <Figure def={def} play={on} name={name} />}
-    {!thumb && <button className="playbtn" onClick={() => setPlay(!play)} aria-label={play ? `Pause ${name} demo` : `Play ${name} demo`}>{play ? '❚❚' : '▶ Play demo'}</button>}
-    {!thumb && photo && <span className="credit">Photos: free-exercise-db (public domain)</span>}
-    {!thumb && video && <span className="credit">{ARMY_SOURCES[video].org.split(',')[0]}: {ARMY_SOURCES[video].title.replace(/ \(Marine Corps Force Fitness\)/,'').replace(/ \(.*$/,'')}</span>}
+  const label = play ? '\u275a\u275a' : '\u25b6 Play demo';
+  const aria = play ? `Pause ${name} demo` : `Play ${name} demo`;
+  const toggle = () => setPlay(!play);
+  // Reduced motion starts paused on the poster: offer a centered "Play demo" there, only while paused.
+  const overlay = !thumb && !play && reduced();
+  return <div className={'demowrap' + (thumb ? ' thumb' : '')}>
+    <div className={'demo' + (thumb ? ' thumb' : '')}>
+      {video ? (thumb ? <img className="poster" src={url2(`clips/${id}.webp`)} width="480" height="270" loading="lazy" decoding="async" alt="" />
+        : <Clip id={id} play={on} name={name} />)
+        : photo ? <Photos id={id} play={on} name={name} /> : <Figure def={def} play={on} name={name} />}
+      {overlay && <button className="playbtn overlay" onClick={toggle} aria-label={aria}>{label}</button>}
+    </div>
+    {!thumb && <div className="democap">
+      {photo && <span className="credit">Photos: free-exercise-db (public domain)</span>}
+      {video && <span className="credit">{ARMY_SOURCES[video].org.split(',')[0]}: {ARMY_SOURCES[video].title.replace(/ \(Marine Corps Force Fitness\)/,'').replace(/ \(.*$/,'')}</span>}
+      <button className="playbtn" onClick={toggle} aria-label={aria}>{label}</button>
+    </div>}
   </div>;
 }
