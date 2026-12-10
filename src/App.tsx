@@ -1,9 +1,9 @@
 import { ARMY_SOURCES } from './demos';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Answers, Day, SCHEDULE_DEFAULTS, estimateMin, generate, progDay } from './plan';
-import { EXAMPLES, MEAS_KEYS, RANGES, bmiOf, convertUnits, measError, projection, quizMeasuresOk } from './measures';
+import { EXAMPLES, MEAS_KEYS, MeasKey, RANGES, convertUnits, measError, parseNum, projection, quizMeasuresOk } from './measures';
 import { Confirm } from './Confirm';
-import { PROG_KEY, ProgState, Rating, Results as LadderResults, applyWorkout, dropBack, fitToGoal, gapDays, loadProg, stepBy, suggestDropBack } from './progression';
+import { PROG_KEY, ProgState, Rating, Results as LadderResults, applyWorkout, dropBack, ensureLadders, fitToGoal, gapDays, loadProg, stepBy, suggestDropBack } from './progression';
 import { LadderId, stepsOf } from './ladders';
 import { LadderList, Placement, ProgSettings } from './Prog';
 import { Ex, LIB } from './data';
@@ -12,7 +12,7 @@ import { SWATCH, THEMES, ThemePref, useTheme } from './theme';
 import { Key, LANGS, Lang } from './i18n';
 import { useI18n } from './useI18n';
 import { LogoFull, LogoLockup } from './Logo';
-import { KEY, SESSION_KEY, Session, State, defAnswers, loadSession, loadState } from './state';
+import { KEY, SESSION_KEY, Session, State, defAnswers, loadSession, loadState, rebaseDone } from './state';
 import { Logs, Phase, buildPhases, clockStart, clockStop, clockZero, Clock, daySig, logSet, logged, secsLeft, secsUp, toResults, valueAt } from './player';
 import { PREFS_KEY, Prefs, canVibrate, cue, loadPrefs, unlockAudio } from './cues';
 import { useWakeLock } from './wakelock';
@@ -56,25 +56,52 @@ export default function App(){
   useEffect(()=>{ if(prog.enabled||prog.placement) safeSet(PROG_KEY,JSON.stringify(prog)); else safeDel(PROG_KEY); },[prog]);
   // Keep ladder targets inside the current goal's range (after a goal change, or old data); a goal change also resets streaks.
   useEffect(()=>{ if(!Object.keys(prog.ladders).length) return; const n=fitToGoal(prog,s.a.goal); if(n!==prog) setProg(n); },[prog,s.a.goal]);
-  const [placing,setPlacing]=useState(false);
+  // A ladder dropped by validation (bad data or an import) is rebuilt from the quiz level instead of silently missing.
+  useEffect(()=>{ if(!prog.enabled||!prog.placement) return; const n=ensureLadders(prog,s.a.level,s.a.goal); if(n!==prog) setProg(n); },[prog,s.a.level,s.a.goal]);
+  const [placing,setPlacing]=useState<false|'all'|'bar'>(false);
+  const [update,setUpdate]=useState(false);
+  useEffect(()=>{ const on=()=>setUpdate(true); window.addEventListener('drillplan-update',on); return()=>window.removeEventListener('drillplan-update',on); },[]);
   // Unanswered days/minutes (new quiz) fall back to the skip defaults so a plan is always well-formed.
   const plan=useMemo(()=>generate(s.a,s.cycle??1),[s.a,s.cycle]);
-  const up=(p:Partial<State>)=>setS(x=>({...x,...p}));
+  // Changing the days per week keeps your place in the cycle (finished weeks stay finished) instead of orphaning sessions.
+  const up=(p:Partial<State>)=>setS(x=>{ const n={...x,...p}; const od=x.a.days??SCHEDULE_DEFAULTS.days, nd=n.a.days??SCHEDULE_DEFAULTS.days;
+    if(p.a&&od!==nd&&!p.done) n.done=rebaseDone(x.done,od,nd); return n; });
   const welcome=s.stage==='quiz'&&s.step===0&&!placing;
   return <div className={'shell'+(welcome?' welcome':'')}>
     {s.stage!=='app'&&!placing&&<LangMini/>}
     <header><LogoLockup/></header>
     {s.stage==='quiz'&&<Quiz s={s} up={up}/>}
-    {placing?<Placement prog={prog} level={s.a.level} goal={s.a.goal} cancel={()=>setPlacing(false)} done={p=>{setProg(p);setPlacing(false);up({stage:'app'});}}/>:<>
-    {s.stage==='results'&&<Results a={s.a} plan={plan} next={()=>up({stage:'app'})} prog={()=>setPlacing(true)}/>}
-    {s.stage==='app'&&<AppArea s={s} plan={plan} up={up} prog={prog} setProg={setProg} place={()=>setPlacing(true)}/>}</>}
+    {placing?<Placement key={placing} onlyBar={placing==='bar'} prog={prog} level={s.a.level} goal={s.a.goal} cancel={()=>setPlacing(false)} done={p=>{setProg(p);setPlacing(false);up({stage:'app'});}}/>:<>
+    {s.stage==='results'&&<Results a={s.a} plan={plan} next={()=>up({stage:'app'})} prog={()=>setPlacing('all')}/>}
+    {s.stage==='app'&&<AppArea s={s} plan={plan} up={up} prog={prog} setProg={setProg} place={()=>setPlacing('all')} barTest={()=>setPlacing('bar')}/>}</>}
+    {update&&<UpdateToast close={()=>setUpdate(false)}/>}
   </div>;
 }
 
+/** Shown when a new version of the app has been installed in the background (see main.tsx). */
+function UpdateToast({close}:{close:()=>void}){
+  const {t:_}=useI18n();
+  return <div className="toast" role="status"><span>{_('upd.ready')}</span><button className="chip" onClick={()=>location.reload()}>{_('upd.reload')}</button><button className="link" aria-label={_('upd.later')} onClick={close}>✕</button></div>;
+}
+
+/** Number field that accepts a decimal comma ("70,5") and keeps what you typed while you type. */
+function MeasInput({id,value,onChange,placeholder,bad,describedBy}:{id:string;value:number|null;onChange:(v:number|null)=>void;placeholder:string;bad:boolean;describedBy?:string}){
+  const {lang}=useI18n();
+  const show=(v:number|null)=>v==null?'':lang==='es'?String(v).replace('.',','):String(v);
+  const [text,setText]=useState(()=>show(value));
+  // Follow outside changes (unit switch, language) without fighting the user's typing.
+  useEffect(()=>{ const cur=parseNum(text); const same=Object.is(cur,value)||(cur!=null&&Number.isNaN(cur)&&(value==null||Number.isNaN(value))); if(!same) setText(show(value)); },[value,lang]); // eslint-disable-line react-hooks/exhaustive-deps
+  return <input id={id} type="text" inputMode="decimal" autoComplete="off" value={text} placeholder={placeholder} aria-invalid={bad||undefined} aria-describedby={describedBy}
+    onChange={e=>{ const v=e.target.value.slice(0,8); setText(v); const n=parseNum(v); onChange(n==null?null:Number.isFinite(n)?n:NaN); }}/>;
+}
+
 function Quiz({s,up}:{s:State;up:(p:Partial<State>)=>void}){
-  const {t:_,tn}=useI18n();
+  const {t:_,tn,lang}=useI18n();
   const q=Q[s.step]; const a=s.a;
   const set=(p:Partial<Answers>)=>up({a:{...a,...p}});
+  // Spain uses cm / kg: while nothing has been typed, the measurements step follows the language.
+  const blank=MEAS_KEYS.every(k=>a[k]==null);
+  useEffect(()=>{ if(q.k==='height'&&blank){ const u=lang==='es'?'metric':'imperial'; if(a.units!==u) set({units:u}); } },[q.k,lang]); // eslint-disable-line react-hooks/exhaustive-deps
   const next=()=> s.step<Q.length-1?up({step:s.step+1}):up({stage:'results'});
   const val=a[q.k];
   return <main className="card">
@@ -90,7 +117,7 @@ function Quiz({s,up}:{s:State;up:(p:Partial<State>)=>void}){
       }}><b>{q.k==='days'?tn('n.days',Number(v)):q.k==='minutes'?_('n.min',{n:v}):isKey(l)?_(l as Key):l}</b>{e&&<span className="muted">{isKey(e)?_(e as Key):e}</span>}</button>;})}</div>}
     {q.multi&&<button className="cta" disabled={!a.focus.length} onClick={next}>{_('cont')}</button>}
     {q.k==='height'&&<div className="meas">
-      <div className="toggle">{(['imperial','metric'] as const).map(u=><button key={u} className={a.units===u?'on':''} onClick={()=>set(convertUnits(a,u))}>{u==='imperial'?'ft / lb':'cm / kg'}</button>)}</div>
+      <div className="toggle">{(['imperial','metric'] as const).map(u=><button key={u} className={a.units===u?'on':''} onClick={()=>set(convertUnits(a,u))}>{u==='imperial'?'in / lb':'cm / kg'}</button>)}</div>
       <p className="tiny muted measnote">{_('meas.optional')}</p>
       {MEAS_KEYS.map(k=>{
         const unit=_(`u.${k==='height'?'height':'weight'}.${a.units==='metric'?'metric':'imperial'}` as Key);
@@ -98,9 +125,8 @@ function Quiz({s,up}:{s:State;up:(p:Partial<State>)=>void}){
         return <div className="measfield" key={k}>
           <label htmlFor={id}>{_(`m.${k}.${a.units==='metric'?(k==='height'?'cm':'kg'):(k==='height'?'in':'lb')}` as Key)}</label>
           <div className={'measinput'+(bad?' bad':'')}>
-            <input id={id} type="number" inputMode="decimal" min={lo} max={hi} step="any" value={a[k]??''} placeholder={_('meas.eg',{n:EXAMPLES[a.units][k],u:unit})}
-              aria-invalid={bad||undefined} aria-describedby={bad?`${id}-err`:undefined}
-              onChange={e=>{const v=e.target.value.trim();const n=v===''?null:Number(v);set({[k]:n==null||Number.isFinite(n)?n:null} as Partial<Answers>);}}/>
+            <MeasInput id={id} value={a[k]} bad={bad} describedBy={bad?`${id}-err`:undefined} placeholder={_('meas.eg',{n:EXAMPLES[a.units][k],u:unit})}
+              onChange={v=>set({[k as MeasKey]:v} as Partial<Answers>)}/>
           </div>
           {bad&&<p className="err" id={`${id}-err`} role="alert">{_('meas.range',{lo,hi,u:unit})}</p>}
         </div>;})}
@@ -111,7 +137,6 @@ function Quiz({s,up}:{s:State;up:(p:Partial<State>)=>void}){
 
 function Results({a,plan,next,prog}:{a:Answers;plan:Day[];next:()=>void;prog:()=>void}){
   const {t:_,date,num,ex,dayTitle}=useI18n();
-  const b=bmiOf(a); const cat=b==null?'':_(b<18.5?'res.under':b<25?'res.healthy':b<30?'res.over':'res.obese');
   const u=a.units==='metric'?'kg':'lb';
   // The chart must fit the goal: no weight-loss line for "build muscle", no gain line for "lose fat".
   const pj=projection(a); const chart=pj?.kind==='chart'?pj:null;
@@ -122,7 +147,7 @@ function Results({a,plan,next,prog}:{a:Answers;plan:Day[];next:()=>void;prog:()=
   const end=chart?date(Date.now()+chart.weeks*7*864e5,{month:'short',day:'numeric'}):'';
   return <main className="card hasbar">
     <h1>{_('res.h')}</h1>
-    <div className="stats">{b!=null&&<div><small>{_('res.bmi')}</small><b>{num(b,1)}</b><span className="muted">{cat}</span></div>}<div><small>{_('res.level')}</small><b>{_(('lvl.'+a.level) as Key)}</b></div><div><small>{_('res.schedule')}</small><b>{a.days??3}×{a.minutes??20}′</b></div></div>
+    <div className="stats two"><div><small>{_('res.level')}</small><b>{_(('lvl.'+a.level) as Key)}</b></div><div><small>{_('res.schedule')}</small><b>{a.days??3}×{a.minutes??20}′</b></div></div>
     <p>{_('res.goal')} <b>{_(a.goal==='build'?'goal.build':a.goal==='lose'?'goal.lose':'goal.fit')}</b>{chart&&<> {_('res.reach')} <b>{a.target} {u}</b> {_('res.by')} <b>{end}</b></>}.</p>
     {pj&&pj.kind!=='chart'&&<p className="note">{_(pj.kind==='same'?'res.same':pj.kind==='mismatch-build'?'res.mismatch.build':'res.mismatch.lose')}</p>}
     {chart&&<svg viewBox="0 0 300 130" className="chart" role="img" aria-label={`${_('chart.now',{w:w0,u})} → ${end} · ${a.target}${u}`}><defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" className="chart-grad" stopOpacity=".5"/><stop offset="1" className="chart-grad" stopOpacity="0"/></linearGradient></defs>
@@ -142,7 +167,7 @@ function Results({a,plan,next,prog}:{a:Answers;plan:Day[];next:()=>void;prog:()=
 
 const sameLocalDay=(a:number,b:number)=>new Date(a).toDateString()===new Date(b).toDateString();
 
-function AppArea({s,plan,up,prog,setProg,place}:{s:State;plan:Day[];up:(p:Partial<State>)=>void;prog:ProgState;setProg:(p:ProgState)=>void;place:()=>void}){
+function AppArea({s,plan,up,prog,setProg,place,barTest}:{s:State;plan:Day[];up:(p:Partial<State>)=>void;prog:ProgState;setProg:(p:ProgState)=>void;place:()=>void;barTest:()=>void}){
   const [tab,setTab]=useState<'today'|'library'|'progress'|'settings'>('today');
   const [info,setInfo]=useState<Ex|null>(null);
   const [theme,setTheme]=useTheme();
@@ -157,6 +182,7 @@ function AppArea({s,plan,up,prog,setProg,place}:{s:State;plan:Day[];up:(p:Partia
   const [pendingImport,setPendingImport]=useState<{exportedAt:string;values:Record<string,string>}|null>(null);
   const fileRef=useRef<HTMLInputElement>(null);
   const cycle=s.cycle??1;
+  const doneN=plan.filter(d=>s.done[key(d)]).length;
   const base=plan.find(d=>!s.done[key(d)]);
   const progOn=prog.enabled&&Object.keys(prog.ladders).length>0;
   const today=useMemo(()=>base&&progOn?progDay(base,prog,s.a):base,[base,progOn,prog,s.a]);
@@ -209,8 +235,8 @@ function AppArea({s,plan,up,prog,setProg,place}:{s:State;plan:Day[];up:(p:Partia
     {tab==='library'&&<><h1>{_('lib.h')}</h1><p className="muted">{_('lib.p',{n:LIB.length})}</p>
       <ul className="list">{LIB.map(e=><li key={e.id}><button className="rowbtn libitem" onClick={()=>setInfo(e)}><Demo id={e.id} name={exT(e).name} thumb/><span className="t"><b>{exT(e).name}</b><small>{exT(e).source}</small></span><span className="muted">›</span></button></li>)}</ul></>}
     {tab==='progress'&&<><h1>{_('prog.h')}</h1>
-      {progOn&&<><h2>{_('prog.ladders')}</h2><LadderList prog={prog} goal={s.a.goal} onStep={(l,dir)=>{const lp=prog.ladders[l]; if(lp) setProg({...prog,ladders:{...prog.ladders,[l]:stepBy(lp,l,dir,s.a.goal,prog.advancedHinge)}});}}/><h2>{_('prog.sessions')}</h2></>}<p>{_('prog.count',{a:Object.keys(s.done).length,b:plan.length})}</p>
-      <div className="progress"><div style={{width:`${Object.keys(s.done).length/plan.length*100}%`}}/></div>
+      {progOn&&<><h2>{_('prog.ladders')}</h2><LadderList prog={prog} goal={s.a.goal} setsOf={l=>today?.items.find(i=>i.ladder===l)?.sets} onStep={(l,dir)=>{const lp=prog.ladders[l]; if(lp) setProg({...prog,ladders:{...prog.ladders,[l]:stepBy(lp,l,dir,s.a.goal,prog.advancedHinge)}});}}/><h2>{_('prog.sessions')}</h2></>}<p>{_('prog.count',{a:doneN,b:plan.length})}</p>
+      <div className="progress" role="progressbar" aria-valuemin={0} aria-valuemax={plan.length} aria-valuenow={doneN}><div style={{width:`${Math.min(100,doneN/Math.max(1,plan.length)*100)}%`}}/></div>
       <div className="cal">{plan.map(d=><div key={key(d)} className={'cell'+(s.done[key(d)]?' done':'')+(d===base?' next':'')}><small>{_('cal.w')}{d.week}</small>{_('cal.d')}{d.day}</div>)}</div>
       {Object.entries(s.done).map(([k,t])=>{const m=/^w(\d+)d(\d+)$/.exec(k);return <div key={k} className="mini">✓ {m?_('sess.code',{w:m[1],d:m[2]}):k.toUpperCase()} — {dateTime(new Date(t).getTime())}</div>;})}</>}
     {tab==='settings'&&<><h1>{_('set.h')}</h1>
@@ -220,9 +246,10 @@ function AppArea({s,plan,up,prog,setProg,place}:{s:State;plan:Day[];up:(p:Partia
       <div className="themes langsw" role="radiogroup" aria-label={_('set.langLabel')}>{(LANGS as Lang[]).map(l=><button key={l} role="radio" aria-checked={lang===l} lang={l} className={lang===l?'on':''} onClick={()=>setLang(l)}>{l==='en'?'English':'Español'}</button>)}</div>
       <h2>{_('set.cues')}</h2>
       {sw(prefs.sound,_('set.sound'),()=>{ unlockAudio(); setPrefs({...prefs,sound:!prefs.sound}); },_('set.soundNote'))}
-      {sw(prefs.vibrate&&canVibrate(),_('set.vibrate'),()=>setPrefs({...prefs,vibrate:!prefs.vibrate}),canVibrate()?_('set.vibrateNote'):_('set.vibrateNo'),!canVibrate())}
+      {/* iPhone Safari has no vibration API: hide the switch there (beeps remain the cue) instead of showing a dead toggle. */}
+      {canVibrate()&&sw(prefs.vibrate,_('set.vibrate'),()=>setPrefs({...prefs,vibrate:!prefs.vibrate}),_('set.vibrateNote'))}
       <p className="tiny muted left">{_('set.wake')}</p>
-      <ProgSettings prog={prog} set={setProg} retest={place} level={s.a.level} goal={s.a.goal}/>
+      <ProgSettings prog={prog} set={setProg} retest={place} barTest={barTest} level={s.a.level} goal={s.a.goal}/>
       <h2>{_('set.data')}</h2>
       <button className="ghost" onClick={()=>setAsk('progress')}>{_('set.reset')}</button>
       <button className="ghost" onClick={()=>up({stage:'quiz',step:0})}>{_('set.retake')}</button>
@@ -234,7 +261,7 @@ function AppArea({s,plan,up,prog,setProg,place}:{s:State;plan:Day[];up:(p:Partia
       <input ref={fileRef} type="file" accept="application/json,.json" hidden aria-hidden="true" tabIndex={-1} onChange={e=>importFile(e.target.files?.[0])}/>
       {msg&&<p className="note" role="status">{msg}</p>}
       <p className="tiny muted left">{_('set.offline')}</p>
-      <div className="about"><b>{_('about.h')}</b><br/>{_('about.intro')}<br/><br/><b>Video demos</b> are short silent clips, cropped and shortened. Most are cut from official U.S. Army and U.S. Marine Corps demonstration videos (the Marine clips are Marine Corps Force Fitness videos listed on DVIDS), which as works of the U.S. Government are public domain (17 U.S.C. §105). Burpee and Squat Thrust come from Wikimedia Commons under CC BY-SA, and Flutter Kicks from an Army National Guard "Guard Your Health" video found on YouTube:<ul className="srcs">{Object.values(ARMY_SOURCES).map(s => <li key={s.url}>{s.org}: <a href={s.url} target="_blank" rel="noopener noreferrer">{s.title}</a> ({s.channel})</li>)}</ul>The two CC BY-SA clips stay under CC BY-SA 4.0 / 3.0. Progression steps: Shrimp Squat is cut from "Basic single leg squat.webm" by RickyBennison (Wikimedia Commons, CC BY-SA 4.0, cropped and shortened; the clip stays under CC BY-SA 4.0). Photo pairs (One-Arm Push-Up, Inverted Row, Sliding Leg Curl, Nordic Curl) are from free-exercise-db, released into the public domain under the Unlicense. Steps with no free footage use Drill Plan's own drawings. The appearance of U.S. Department of Defense (DoD) visual information does not imply or constitute DoD endorsement. Drill Plan is not affiliated with the U.S. Army or the U.S. Marine Corps. {_('about.safety')}</div></>}
+      <div className="about"><b>{_('about.h')}</b><br/>{_('about.intro')}<br/><br/>{_('about.videos')}<ul className="srcs">{Object.values(ARMY_SOURCES).map(s => <li key={s.url}>{s.org}: <a href={s.url} target="_blank" rel="noopener noreferrer">{s.title}</a> ({s.channel})</li>)}</ul>{_('about.credits')} {_('about.safety')}</div></>}
     <nav>{(['today','library','progress','settings'] as const).map(t=><button key={t} className={tab===t?'on':''} onClick={()=>setTab(t)}>{_(('nav.'+t) as Key)}</button>)}</nav>
   </main>}
   {info&&<Details ex={info} close={()=>setInfo(null)} back={playing?'back.workout':tab==='library'?'back.library':'back.plan'}/>}

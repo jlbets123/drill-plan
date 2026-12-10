@@ -74,7 +74,12 @@ function media(e, url) {
   return caches.open(MEDIA).then((cache) => cache.match(key).then((hit) => {
     const range = e.request.headers.get('range');
     if (hit) return range ? ranged(hit, range) : hit;
-    // Not cached yet: answer from the network and store the whole file in the background for next time.
+    // Not cached, whole file asked for (e.g. "Download all demos"): one download, kept for offline use.
+    if (!range) return fetch(key, { credentials: 'same-origin' }).then((r) => {
+      if (r.ok && r.status === 200 && r.type === 'basic') { const copy = r.clone(); e.waitUntil(cache.put(key, copy).catch(() => undefined)); }
+      return r;
+    });
+    // Not cached yet, ranged (video playback): answer from the network and store the whole file in the background for next time.
     e.waitUntil(fetch(key, { credentials: 'same-origin' })
       .then((r) => (r.ok && r.status === 200 && r.type === 'basic' ? cache.put(key, r) : undefined))
       .catch(() => undefined));
@@ -88,8 +93,9 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   if (url.origin !== SCOPE.origin || !url.pathname.startsWith(SCOPE.pathname)) return; // never touch other origins
   if (req.mode === 'navigate') {
-    // Network first so a new deploy shows up right away; the cached app shell when offline.
-    e.respondWith(fetch(req).then((r) => {
+    // Network first, revalidating past the HTTP cache (GitHub Pages sends max-age=600), so a new deploy shows up right away;
+    // the cached app shell when offline.
+    e.respondWith(fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then((r) => {
       if (r.ok && !r.redirected && r.type === 'basic') { const copy = r.clone(); e.waitUntil(caches.open(CORE).then((c) => c.put(INDEX, copy))); }
       return r;
     }).catch(() => caches.match(INDEX).then((r) => r || Response.error())));

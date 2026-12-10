@@ -7,7 +7,7 @@ const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, acceptDo
 const p = await ctx.newPage(); p.on('pageerror', e => bad.push('PAGEERROR ' + e.message));
 await p.goto(U);
 await p.evaluate(() => { localStorage.clear(); localStorage.setItem('drillplan.lang', 'en');
-  localStorage.setItem('drillplan.v2', JSON.stringify({ stage: 'app', step: 0, a: { goal: 'fit', level: 'intermediate', age: '30-39', place: 'home', days: 3, minutes: 20, focus: ['core'], units: 'imperial' }, done: {} }));
+  localStorage.setItem('drillplan.v2', JSON.stringify({ stage: 'app', step: 0, a: { goal: 'fit', level: 'intermediate', age: '30-39', place: 'home', days: 3, minutes: 45, focus: ['core'], units: 'imperial' }, done: {} }));
   localStorage.setItem('drillplan.prog.v1', JSON.stringify({ version: 1, enabled: true, pullupBar: false, advancedHinge: false, ladders: { push: { stepIndex: 2, target: 10, streakTop: 0, streakFail: 0, history: [] }, pull: { stepIndex: 0, target: 8, streakTop: 0, streakFail: 0, history: [] }, squat: { stepIndex: 1, target: 10, streakTop: 0, streakFail: 0, history: [] }, hinge: { stepIndex: 0, target: 10, streakTop: 0, streakFail: 0, history: [] }, core: { stepIndex: 0, target: 30, streakTop: 0, streakFail: 0, history: [] } } })); });
 await p.reload(); await p.waitForTimeout(400);
 await p.getByRole('button', { name: /start workout/i }).click();

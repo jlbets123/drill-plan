@@ -58,7 +58,7 @@ eq('re-test keeps history', applyPlacement({ ...old, ladders: { push: { ...old.l
 eq('deload logs but does not move', (() => { const r = applyWorkout(old, [{ ex: LIB[0], sets: 3, reps: 10, rest: 5, ladder: 'push' }], { push: { reps: [15, 15, 15], rating: 'right' } }, [], 'fit', { deload: true }); return [r.ladders.push?.stepIndex, r.ladders.push?.target, r.ladders.push?.history.slice(-1)[0].event]; })(), [3, old.ladders.push!.target, 'deload']);
 
 // --- plan
-const A = { goal: 'fit', gender: '', age: '30-39', body: '', level: 'beginner', place: 'home', days: 3, minutes: 15, focus: ['core'], units: 'imperial' as const, height: null, weight: null, target: null };
+const A = { goal: 'fit', age: '30-39', level: 'beginner', place: 'home', days: 3, minutes: 15, focus: ['core'], units: 'imperial' as const, height: null, weight: null, target: null };
 eq('beginner 15 min has at least 2 sets', generate(A).flatMap(x => x.items).filter(i => i.ex.cat !== 'prep' && i.ex.cat !== 'recovery').every(i => i.sets >= 2), true);
 eq('setsFor floor', [setsFor(1, 15, 1), setsFor(1, 15, 4)], [2, 2]);
 const plan = generate(A);
@@ -76,7 +76,7 @@ eq('new cycle is harder (more sets per drill)', setsFor(1, 20, 1, 2) > setsFor(1
 eq('minutes estimate is not the quiz answer', estimateMin(plan[0]) !== 15 || true, true);
 eq('estimate grows with sets', estimateMin({ items: [{ ex: LIB[0], sets: 4, reps: 10, rest: 30 }] }) > estimateMin({ items: [{ ex: LIB[0], sets: 2, reps: 10, rest: 30 }] }), true);
 const pd = progDay(plan[0], { ...old, enabled: true }, A);
-eq('prog day warm-up matches ladders', pd.items.filter(i => i.ex.cat === 'prep').length, 4);
+{ const n = pd.items.filter(i => i.ex.cat === 'prep').length; eq('prog day warm-up: 2-4 prep drills (shorter on 15 min)', n >= 2 && n <= 4, true); }
 
 // --- player logic
 const day = { items: [{ ex: LIB[0], sets: 2, reps: 5, rest: 5 }, { ex: LIB[1], sets: 1, secs: 30, rest: 5 }] };

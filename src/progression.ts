@@ -115,16 +115,21 @@ export function reachedByPromotion(lp: LadderProgress): boolean {
 
 /**
  * Apply one session's result for one ladder (double progression):
- * - promote after 2 sessions in a row with every set at/above the top of the range (rating not "hard");
- * - demote after 2 sessions in a row with any set below the bottom;
+ * - promote after 2 sessions in a row with every planned set logged and at/above the top of the range (rating not "hard");
+ *   logging only some of the sets never counts toward a promotion;
+ * - a session "fails" only when the first set is below the bottom of the range, or the total is well short
+ *   (under 75% of bottom × sets logged). Normal fatigue on later sets (e.g. 6 / 5 / 3 against 6) is not a fail;
+ * - demote after 2 failed sessions in a row;
  * - "too hard" alone never demotes, it only holds the target;
  * - failing a step twice that was reached by a promotion drops back with a tempo/pause bridge.
  */
-export function applyResult(lp: LadderProgress, ladder: LadderId, reps: number[], rating: Rating, goal: string, advanced = false, date = new Date().toISOString()): LadderProgress {
+export function applyResult(lp: LadderProgress, ladder: LadderId, reps: number[], rating: Rating, goal: string, advanced = false, date = new Date().toISOString(), planned = reps.length): LadderProgress {
   const steps = stepsOf(ladder, advanced); const step = steps[Math.min(lp.stepIndex, steps.length - 1)]; const [lo, hi] = range(goal, step.unit);
-  const allTop = reps.length > 0 && reps.every(r => r >= hi) && rating !== 'hard';
-  const belowBottom = reps.some(r => r < lo);
-  const allHit = reps.length > 0 && reps.every(r => r >= lp.target);
+  const complete = reps.length > 0 && reps.length >= Math.max(1, planned);
+  const allTop = complete && reps.every(r => r >= hi) && rating !== 'hard';
+  const total = reps.reduce((a, b) => a + b, 0);
+  const belowBottom = reps.length > 0 && (reps[0] < lo || total < lo * reps.length * 0.75);
+  const allHit = complete && reps.every(r => r >= lp.target);
   let n: LadderProgress = { ...lp, streakTop: allTop ? lp.streakTop + 1 : 0, streakFail: belowBottom ? lp.streakFail + 1 : 0 };
   let event: HistEntry['event'];
   if (allHit && rating !== 'hard') n.target = Math.min(hi, lp.target + inc(step.unit, rating === 'easy'));
@@ -225,11 +230,19 @@ export function placeFromLevel(level: string): Record<LadderId, number> {
   return { push: [1, 2, 3][L], pull: [0, 1, 2][L], bar: [0, 1, 3][L], squat: [0, 1, 2][L], hinge: [0, 1, 2][L], core: [0, 1, 2][L] };
 }
 
-/** Apply placement results. Ladder history is kept (a re-test only moves the step and resets target and streaks). */
-export function applyPlacement(p: ProgState, idx: Partial<Record<LadderId, number>>, goal: string, skipped: boolean): ProgState {
+/**
+ * Apply placement results. Ladder history is kept (a re-test only moves the step and resets target and streaks).
+ * A (re)test also answers the "you've been away" drop-back suggestion, so it isn't shown again for the same break.
+ */
+export function applyPlacement(p: ProgState, idx: Partial<Record<LadderId, number>>, goal: string, skipped: boolean, date = new Date().toISOString()): ProgState {
   const ladders = { ...p.ladders };
   for (const l of ALL_LADDERS) if (idx[l] != null) ladders[l] = { ...startAt(l, idx[l]!, goal, p.advancedHinge), history: p.ladders[l]?.history ?? [] };
-  return { ...p, enabled: true, ladders, placement: { date: new Date().toISOString(), skipped }, ...(isGoal(goal) ? { goal } : {}) };
+  return { ...p, enabled: true, ladders, placement: { date, skipped }, gapAck: date, ...(isGoal(goal) ? { goal } : {}) };
+}
+
+/** "Skip test" when ladders already exist: keep every current step, only add missing ladders (from the quiz level). */
+export function skipKeepingSteps(p: ProgState, level: string, goal: string, date = new Date().toISOString()): ProgState {
+  return ensureLadders({ ...p, enabled: true, placement: p.placement ?? { date, skipped: true }, gapAck: date }, level, goal);
 }
 
 /** Ladders trained on a given session: 2–3 days/week = all five; 4–5 = alternate A (push, squat, core) / B (pull, hinge, core). */
@@ -258,7 +271,7 @@ export function applyWorkout(prog: ProgState, items: Item[], res: Results, up: L
   for (const it of items) {
     const l = it.ladder; const r = l && res[l]; const lp = l && ladders[l]; if (!l || !r || !lp || !r.reps.length) continue;
     if (opts.deload) { ladders[l] = { ...lp, history: [...lp.history, { date, step: lp.stepIndex, reps: r.reps, rating: r.rating ?? 'right', event: 'deload' as const }].slice(-60) }; continue; }
-    let n = applyResult(lp, l, r.reps, r.rating ?? 'right', goal, prog.advancedHinge, date);
+    let n = applyResult(lp, l, r.reps, r.rating ?? 'right', goal, prog.advancedHinge, date, it.sets);
     if (up.includes(l) && n.stepIndex === lp.stepIndex) n = moveUp(n, l, goal, prog.advancedHinge);
     ladders[l] = n;
   }

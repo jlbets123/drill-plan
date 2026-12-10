@@ -26,6 +26,7 @@ export function inRange(k: MeasKey, v: number, units: Units): boolean {
 
 /** Empty is fine (optional); a filled value must be inside its range. */
 export function measError(k: MeasKey, v: number | null | undefined, units: Units): boolean {
+  if (typeof v === 'number' && Number.isNaN(v)) return true; // typed something that isn't a number
   return isFilled(v) ? !inRange(k, v, units) : false;
 }
 
@@ -33,7 +34,16 @@ export function quizMeasuresOk(a: Pick<Answers, 'units' | MeasKey>): boolean {
   return MEAS_KEYS.every(k => !measError(k, a[k], a.units));
 }
 
-const conv = (v: number | null, f: (n: number) => number) => (isFilled(v) ? Math.round(f(v)) : null);
+/** Converted values keep one decimal, so switching back and forth doesn't drift (180 lb -> 81.6 kg -> 179.9 lb, not 181). */
+const conv = (v: number | null, f: (n: number) => number) => (isFilled(v) ? Math.round(f(v) * 10) / 10 : null);
+
+/** Parse a typed number: accepts a decimal comma ("70,5") as well as a point. Empty -> null; junk -> NaN. */
+export function parseNum(text: string): number | null {
+  const t = text.trim().replace(/\s/g, '');
+  if (t === '') return null;
+  if (!/^\d+([.,]\d*)?$/.test(t)) return NaN;
+  return Number(t.replace(',', '.'));
+}
 
 /** Switch units, converting only the values that were entered. */
 export function convertUnits(a: Answers, units: Units): Answers {
@@ -51,14 +61,6 @@ export function sanitizeMeasures(a: Answers): Answers {
   return { ...a, height: fix(a.height), weight: fix(a.weight), target: fix(a.target) };
 }
 
-/** BMI, or null when height or weight is missing or out of range (never NaN or Infinity). */
-export function bmiOf(a: Pick<Answers, 'units' | 'height' | 'weight'>): number | null {
-  if (!isFilled(a.height) || !isFilled(a.weight) || !inRange('height', a.height, a.units) || !inRange('weight', a.weight, a.units)) return null;
-  const kg = a.units === 'metric' ? a.weight : a.weight * 0.4536;
-  const m = (a.units === 'metric' ? a.height : a.height * 2.54) / 100;
-  const b = kg / (m * m);
-  return Number.isFinite(b) && b > 0 ? b : null;
-}
 
 /** Both weights present and valid, so the goal line and weight chart can be drawn. */
 export function hasWeights(a: Pick<Answers, 'units' | 'weight' | 'target'>): boolean {

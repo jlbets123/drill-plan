@@ -35,10 +35,17 @@ eq('hard: target held', t.target, 6);
 let d = startAt('push', 3, 'build');
 d = applyResult(d, 'push', [5, 4, 4], 'right', 'build');
 eq('1 fail: stay', d.stepIndex, 3);
-d = applyResult(d, 'push', [6, 5, 3], 'right', 'build');
+d = applyResult(d, 'push', [4, 4, 3], 'right', 'build');
 eq('2 fails: demoted', d.stepIndex, 2);
 eq('demote target mid', d.target, 9);
 eq('no tempo when not just promoted', !!d.tempo, false);
+
+// Normal fatigue (first set on target, later sets tail off) is not a fail (review 2, B4)
+let f = startAt('push', 3, 'build');
+f = applyResult(f, 'push', [6, 5, 3], 'right', 'build');
+f = applyResult(f, 'push', [6, 5, 3], 'right', 'build');
+eq('fatigue 6/5/3 twice: no demote', f.stepIndex, 3);
+eq('fatigue: fail streak 0', f.streakFail, 0);
 
 // Fail right after a promotion -> tempo bridge
 let b = startAt('push', 2, 'build');

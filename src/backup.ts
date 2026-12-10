@@ -63,4 +63,6 @@ export function applyBackup(store: Pick<Storage, 'setItem' | 'removeItem'>, valu
   for (const [k, v] of Object.entries(values)) store.setItem(k, v);
 }
 
-export const backupFileName = (now = new Date()) => `drill-plan-backup-${now.toISOString().slice(0, 10)}.json`;
+/** File name with the local date (an evening export in the US must not show tomorrow's UTC date). */
+export const localDate = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export const backupFileName = (now = new Date()) => `drill-plan-backup-${localDate(now)}.json`;

@@ -192,3 +192,22 @@ nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-w
 .langmini button{height:44px}.langmini{padding:0 3px}
 .switch:disabled{opacity:.5}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+/* Review 2: tap targets of at least 44 px, readable disabled buttons, stats without BMI, update toast */
+.link{min-height:44px;display:inline-flex;align-items:center}
+.switch{width:52px;height:44px;padding:8px 3px;background:none}
+.switch::before{content:'';position:absolute;left:0;right:0;top:8px;bottom:8px;border-radius:14px;background:var(--pill)}
+.switch.on::before{background:var(--accent,#4a6b2a)}.switch.on{background:none}
+.switch i{position:relative;margin-top:3px;margin-left:3px}.switch.on i{transform:translateX(24px)}
+.stepbtns .ghost{min-height:44px}
+.playbtn{min-height:44px;min-width:44px;padding:8px 14px}
+.list.small li{min-height:44px}.list.small .rowbtn{min-height:44px}
+.about .srcs li{margin:0}.about .srcs a{display:inline-block;padding:12px 0}
+.hist summary,details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
+.mvup{min-height:44px}.mvup input{width:22px;height:22px}
+button:disabled{opacity:1;color:var(--muted);cursor:default}
+.cta:disabled{background:var(--surface2);color:var(--muted);box-shadow:none}
+.ghost:disabled{background:var(--surface2);color:var(--muted)}
+.replog>button:disabled{opacity:.6}
+.stats.two{grid-template-columns:repeat(2,1fr)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));z-index:40;width:calc(100% - 24px);max-width:456px;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-radius:14px;background:var(--ink);color:var(--bg);box-shadow:var(--shadow);font-size:14px}
+.toast span{flex:1}.toast .chip{color:var(--ink)}.toast .link{color:var(--bg);min-width:44px;justify-content:center}
