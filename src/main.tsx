@@ -12,3 +12,8 @@ createRoot(document.getElementById('root')!).render(
     <LangProvider><App /></LangProvider>
   </StrictMode>,
 )
+
+// Offline support: the service worker is generated at build time (see vite.config.ts) and only registered in production builds.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL }).catch(() => { /* offline support is optional */ }) })
+}
