@@ -73,6 +73,13 @@ eq('storage that throws does not crash', readLang({ getItem: () => { throw new E
 saveLang({ getItem: () => null, setItem: () => { throw new Error('denied'); } }, 'es'); eq('saveLang swallows storage errors', true, true);
 eq('null storage -> detect', readLang(null, 'es'), 'es');
 
+// --- "Reset everything" removes only the progress keys (drillplan.v2, drillplan.prog.v1), so the language choice survives and the onboarding toggle shows it
+const st3 = mem();
+st3.m.set('drillplan.v2', 'x'); st3.m.set('drillplan.prog.v1', 'y'); st3.m.set('drillplan.theme', 'dark'); saveLang(st3, 'es');
+for (const k of ['drillplan.v2', 'drillplan.prog.v1']) st3.m.delete(k); // what Settings > "Reset everything" removes
+eq('reset everything keeps the saved language', readLang(st3, 'en-US'), 'es');
+eq('reset everything keeps the theme', st3.m.get('drillplan.theme'), 'dark');
+
 // --- translate / plurals / localized content
 eq('placeholder fill', translate('en', 'res.week', { w: 3 }), 'Week 3');
 eq('placeholder fill es', translate('es', 'res.week', { w: 3 }), 'Semana 3');

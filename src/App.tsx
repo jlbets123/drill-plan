@@ -11,6 +11,13 @@ import { Key, LANGS, Lang } from './i18n';
 import { useI18n } from './useI18n';
 import { LogoFull, LogoLockup } from './Logo';
 
+/** Tiny EN | ES toggle shown in the top-right corner during onboarding (after a reset Settings is out of reach). */
+function LangMini(){
+  const {lang,setLang,t:_}=useI18n();
+  return <div className="langmini" role="radiogroup" aria-label={_('set.langLabel')}>{LANGS.map(l=>
+    <button key={l} type="button" role="radio" aria-checked={lang===l} lang={l} aria-label={l==='en'?'English':'Español'} className={lang===l?'on':''} onClick={()=>setLang(l)}>{l.toUpperCase()}</button>)}</div>;
+}
+
 type Stage = 'quiz'|'results'|'app';
 interface State { stage:Stage; step:number; a:Answers; done:Record<string,string>; }
 const skipDefaults:Partial<Answers>={goal:'fit',gender:'male',age:'30-39',body:'average',level:'intermediate',place:'home',days:3,minutes:20,focus:['core','chest','legs']};
@@ -45,6 +52,7 @@ export default function App(){
   const up=(p:Partial<State>)=>setS(x=>({...x,...p}));
   const welcome=s.stage==='quiz'&&s.step===0&&!placing;
   return <div className={'shell'+(welcome?' welcome':'')}>
+    {s.stage!=='app'&&!placing&&<LangMini/>}
     <header><LogoLockup/></header>
     {s.stage==='quiz'&&<Quiz s={s} up={up}/>}
     {placing?<Placement prog={prog} level={s.a.level} goal={s.a.goal} cancel={()=>setPlacing(false)} done={p=>{setProg(p);setPlacing(false);up({stage:'app'});}}/>:<>
