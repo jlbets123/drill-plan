@@ -6,7 +6,7 @@ import { useI18n } from './useI18n';
  * Cancel is focused first; Escape and a tap on the backdrop cancel. Focus is trapped inside the dialog
  * and returns to the button that opened it when it closes.
  */
-export function Confirm({ title, body, onConfirm, onCancel }: { title: string; body: ReactNode; onConfirm: () => void; onCancel: () => void }) {
+export function Confirm({ title, body, onConfirm, onCancel, okLabel, danger = true }: { title: string; body: ReactNode; onConfirm: () => void; onCancel: () => void; okLabel?: string; danger?: boolean }) {
   const { t } = useI18n();
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
@@ -40,7 +40,7 @@ export function Confirm({ title, body, onConfirm, onCancel }: { title: string; b
       <p id={`${id}-b`} className="muted">{body}</p>
       <div className="cacts">
         <button ref={cancelBtn} className="ghost" onClick={onCancel}>{t('confirm.cancel')}</button>
-        <button className="ghost danger solid" onClick={onConfirm}>{t('confirm.delete')}</button>
+        <button className={danger ? 'ghost danger solid' : 'ghost solid primary'} onClick={onConfirm}>{okLabel ?? t('confirm.delete')}</button>
       </div>
     </div>
   </div>;

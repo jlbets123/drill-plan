@@ -64,3 +64,22 @@ export function bmiOf(a: Pick<Answers, 'units' | 'height' | 'weight'>): number |
 export function hasWeights(a: Pick<Answers, 'units' | 'weight' | 'target'>): boolean {
   return isFilled(a.weight) && isFilled(a.target) && inRange('weight', a.weight, a.units) && inRange('target', a.target, a.units);
 }
+
+/**
+ * What the results screen shows for the weight goal. The chart direction must fit the goal:
+ * no weight-loss line for "build muscle" and no gain line for "lose fat". Gains are projected slower than losses.
+ */
+export type Projection =
+  | { kind: 'chart'; dir: 1 | -1; rate: number; weeks: number }
+  | { kind: 'mismatch-build' | 'mismatch-lose' | 'same' }
+  | null;
+export function projection(a: Pick<Answers, 'goal' | 'units' | 'weight' | 'target'>): Projection {
+  if (!hasWeights(a)) return null;
+  const metric = a.units === 'metric';
+  const diff = (a.target as number) - (a.weight as number);
+  if (Math.abs(diff) < (metric ? 0.5 : 1)) return { kind: 'same' };
+  if (a.goal === 'build' && diff < 0) return { kind: 'mismatch-build' };
+  if (a.goal === 'lose' && diff > 0) return { kind: 'mismatch-lose' };
+  const rate = diff < 0 ? (metric ? 0.5 : 1.1) : (metric ? 0.25 : 0.5);
+  return { kind: 'chart', dir: diff < 0 ? -1 : 1, rate, weeks: Math.max(4, Math.round(Math.abs(diff) / rate)) };
+}

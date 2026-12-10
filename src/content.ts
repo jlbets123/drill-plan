@@ -82,7 +82,6 @@ export const ES_STEPS: Record<string, Txt> = {
   core_tap: { name: 'Plancha con toque de hombros', how: 'Plancha alta con los brazos estirados y los pies un poco abiertos. Toca un hombro con la mano contraria y cambia, manteniendo la cadera lo más quieta posible.' },
   core_hollowtuck: { name: 'Isometría hollow con rodillas recogidas', how: 'Boca arriba, presiona la zona lumbar contra el suelo, levanta los hombros y lleva las rodillas hacia el pecho con los brazos hacia delante. Mantén la posición sin que la zona lumbar se despegue del suelo.' },
   core_hollow: { name: 'Isometría hollow (cuerpo hueco)', how: 'Zona lumbar pegada al suelo, brazos por encima de la cabeza y piernas estiradas, ambos a unos centímetros del suelo. Mantén la forma de banana. Flexiona las rodillas si se arquea la espalda.' },
-  core_vup: { name: 'Abdominal en V', how: 'Túmbate boca arriba con los brazos por encima de la cabeza. Levanta a la vez las piernas estiradas y el tronco, llevando las manos hacia los pies, y baja con control.' },
   core_tucklsit: { name: 'L-sit con rodillas recogidas', how: 'Siéntate entre dos sillas firmes o en el suelo, con las manos junto a la cadera. Empuja hacia abajo para levantar la cadera y los pies, con las rodillas recogidas hacia el pecho. Mantén la posición.' },
   core_lsit: { name: 'L-sit', how: 'Igual que el L-sit con rodillas recogidas, pero con las piernas estiradas hacia delante, paralelas al suelo. Hombros abajo y brazos estirados.' },
 };

@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Demo } from './Demo';
 import { PTest, placementTests } from './placement';
-import { stepsOf } from './ladders';
+import { LadderId, stepsOf } from './ladders';
 import { Key } from './i18n';
 import { useI18n } from './useI18n';
 import { Confirm } from './Confirm';
-import { ProgState, TestResult, activeLadders, applyPlacement, ensureLadders, gapDays, placeFromLevel, placeFromTest, range } from './progression';
+import { GAP_SUGGEST, ProgState, TestResult, activeLadders, applyPlacement, ensureLadders, gapDays, placeFromLevel, placeFromTest, range } from './progression';
 
 
 type TestKey = PTest['key'];
@@ -42,6 +42,7 @@ export function Placement({ prog, level, goal, done, cancel }: { prog: ProgState
   const [val, setVal] = useState(0);
   // Whether the number on this screen was entered (steppers or timer). An untouched 0 is "not entered", not a result of 0.
   const [entered, setEntered] = useState(false);
+  const [askSave, setAskSave] = useState(false);
   const tests = placementTests(bar, res.pushups);
   const cur = tests[Math.min(k, tests.length - 1)];
   const clock = useClock();
@@ -111,7 +112,8 @@ export function Placement({ prog, level, goal, done, cancel }: { prog: ProgState
         const steps = stepsOf(l, prog.advancedHinge); const i = Math.min(idx[l], steps.length - 1);
         return <div key={l} className="ptestrow"><span><b>{ladderName(l)}</b><small className="muted">{step(steps[i]).name}</small></span><span className="pill strength">{t('lad.stepOf', { i: i + 1, n: steps.length })}</span></div>;
       })}</div>
-      <button className="cta" onClick={() => finish(false)}>{t('pt.save')}</button>
+      <button className="cta" onClick={() => (Object.keys(prog.ladders).length ? setAskSave(true) : finish(false))}>{t('pt.save')}</button>
+      {askSave && <Confirm title={t('confirm.title')} body={t('pt.overwrite.body')} okLabel={t('pt.overwrite.ok')} danger={false} onCancel={() => setAskSave(false)} onConfirm={() => finish(false)} />}
       <button className="ghost" onClick={back}>{t('back')}</button>
     </main>;
   }
@@ -146,8 +148,8 @@ export function Placement({ prog, level, goal, done, cancel }: { prog: ProgState
 }
 
 /** Per-ladder progress: current step, target and how close the next step is. */
-export function LadderList({ prog, goal }: { prog: ProgState; goal: string }) {
-  const { t, step, ladderName } = useI18n();
+export function LadderList({ prog, goal, onStep }: { prog: ProgState; goal: string; onStep?: (l: LadderId, dir: 1 | -1) => void }) {
+  const { t, step, ladderName, date } = useI18n();
   return <div className="ladders">{activeLadders(prog).map(l => {
     const lp = prog.ladders[l]; if (!lp) return null;
     const steps = stepsOf(l, prog.advancedHinge); const st = steps[lp.stepIndex]; const next = steps[lp.stepIndex + 1];
@@ -159,6 +161,13 @@ export function LadderList({ prog, goal }: { prog: ProgState; goal: string }) {
       <small className="muted">{t('lad.target', { t: lp.target, u, side: st.perSide ? t('side.per') : '', lo, hi, tempo: lp.tempo ? t('lad.tempo') : '' })}<br />
         {next ? <>{t('lad.nextL')} <b>{step(next).name}</b> {t('lad.nextR', { hi, u, n: lp.streakTop })}</> : t('lad.top')}</small>
       <div className="steps">{steps.map((s, i) => <span key={s.id} className={'dot' + (i < lp.stepIndex ? ' done' : i === lp.stepIndex ? ' cur' : '')} title={step(s).name} />)}</div>
+      {onStep && <div className="stepbtns">
+        <button className="ghost" disabled={lp.stepIndex <= 0} aria-label={t('lad.downAria', { name: ladderName(l) })} onClick={() => onStep(l, -1)}>{t('lad.down')}</button>
+        <button className="ghost" disabled={!next} aria-label={t('lad.upAria', { name: ladderName(l) })} onClick={() => onStep(l, 1)}>{t('lad.up')}</button></div>}
+      {onStep && <details className="hist"><summary>{t('lad.hist')}</summary>{lp.history.length ? <ul>{lp.history.slice(-6).reverse().map((h, k) => {
+        const hs = steps[Math.min(h.step, steps.length - 1)];
+        return <li key={k}><span className="muted">{date(Date.parse(h.date), { month: 'short', day: 'numeric' })}</span> {step(hs).name}{h.reps.length ? <> · {h.reps.join(' / ')}{hs.unit === 'secs' ? ' s' : ''}</> : null}{h.event ? <> · <i>{t(`ev.${h.event}` as Key)}</i></> : null}</li>;
+      })}</ul> : <p className="muted">{t('lad.histNone')}</p>}</details>}
     </div>;
   })}</div>;
 }
@@ -180,7 +189,7 @@ export function ProgSettings({ prog, set, retest, level, goal }: { prog: ProgSta
       {sw(prog.pullupBar, t('ps.bar'), () => set(fix({ ...prog, pullupBar: !prog.pullupBar })), t('ps.barNote'))}
       {sw(prog.advancedHinge, t('ps.adv'), () => set(fix({ ...prog, advancedHinge: !prog.advancedHinge })),
         t('ps.advNote'))}
-      {g != null && g > 14 && <p className="note">{tn('ps.gap', g)}</p>}
+      {g != null && g >= GAP_SUGGEST && <p className="note">{tn('ps.gap', g)}</p>}
       <button className="ghost" onClick={retest}>{t('ps.retest')}</button>
       <button className="ghost" onClick={() => setAskReset(true)}>{t('ps.resetLad')}</button>
       {askReset && <Confirm title={t('confirm.title')} body={t('reset.ladder.body')} onCancel={() => setAskReset(false)} onConfirm={() => { set({ ...prog, placement: undefined, ladders: {}, enabled: false }); setAskReset(false); }} />}

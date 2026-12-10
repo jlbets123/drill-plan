@@ -1,17 +1,23 @@
 import { ARMY_SOURCES } from './demos';
-import { useEffect, useMemo, useState } from 'react';
-import { Answers, Day, Item, SCHEDULE_DEFAULTS, generate, progDay } from './plan';
-import { EXAMPLES, MEAS_KEYS, RANGES, bmiOf, convertUnits, hasWeights, measError, quizMeasuresOk, sanitizeMeasures } from './measures';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Answers, Day, SCHEDULE_DEFAULTS, estimateMin, generate, progDay } from './plan';
+import { EXAMPLES, MEAS_KEYS, RANGES, bmiOf, convertUnits, measError, projection, quizMeasuresOk } from './measures';
 import { Confirm } from './Confirm';
-import { PROG_KEY, ProgState, Rating, Results as LadderResults, applyWorkout, gapDays, loadProg } from './progression';
+import { PROG_KEY, ProgState, Rating, Results as LadderResults, applyWorkout, dropBack, fitToGoal, gapDays, loadProg, stepBy, suggestDropBack } from './progression';
 import { LadderId, stepsOf } from './ladders';
 import { LadderList, Placement, ProgSettings } from './Prog';
-import { Ex, LIB, LEGACY_IDS } from './data';
+import { Ex, LIB } from './data';
 import { Demo } from './Demo';
 import { SWATCH, THEMES, ThemePref, useTheme } from './theme';
 import { Key, LANGS, Lang } from './i18n';
 import { useI18n } from './useI18n';
 import { LogoFull, LogoLockup } from './Logo';
+import { KEY, SESSION_KEY, Session, State, defAnswers, loadSession, loadState } from './state';
+import { Logs, Phase, buildPhases, clockStart, clockStop, clockZero, Clock, daySig, logSet, logged, secsLeft, secsUp, toResults, valueAt } from './player';
+import { PREFS_KEY, Prefs, canVibrate, cue, loadPrefs, unlockAudio } from './cues';
+import { useWakeLock } from './wakelock';
+import { useFocusTrap } from './focus';
+import { MAX_BACKUP_BYTES, applyBackup, backupFileName, makeBackup, parseBackup } from './backup';
 
 /** Tiny EN | ES toggle shown in the top-right corner during onboarding (after a reset Settings is out of reach). */
 function LangMini(){
@@ -20,20 +26,18 @@ function LangMini(){
     <button key={l} type="button" role="radio" aria-checked={lang===l} lang={l} aria-label={l==='en'?'English':'Español'} className={lang===l?'on':''} onClick={()=>setLang(l)}>{l.toUpperCase()}</button>)}</div>;
 }
 
-type Stage = 'quiz'|'results'|'app';
-interface State { stage:Stage; step:number; a:Answers; done:Record<string,string>; }
-const skipDefaults:Partial<Answers>={goal:'fit',gender:'male',age:'30-39',body:'average',level:'intermediate',place:'home',...SCHEDULE_DEFAULTS,focus:['core','chest','legs']};
-const def:Answers={goal:'',gender:'',age:'',body:'',level:'',place:'',days:null,minutes:null,focus:[],units:'imperial',height:null,weight:null,target:null};
-const KEY='drillplan.v2';
-const load=():State=>{ try{ const s=localStorage.getItem(KEY); if(s){ const p=JSON.parse(s,(_k,v)=>typeof v==='string'&&Object.prototype.hasOwnProperty.call(LEGACY_IDS,v)?LEGACY_IDS[v]:v); if(p&&p.a) p.a=sanitizeMeasures({...def,...p.a}); return p;}}catch{/* ignore */} return {stage:'quiz',step:0,a:def,done:{}}; };
+// Gender and build were asked but never changed the plan, so they were dropped (old answers are kept but ignored).
+const skipDefaults:Partial<Answers>={goal:'fit',age:'30-39',level:'intermediate',place:'home',...SCHEDULE_DEFAULTS,focus:['core','chest','legs']};
+const def:Answers=defAnswers;
 const key=(d:Day)=>`w${d.week}d${d.day}`;
+const safeSet=(k:string,v:string)=>{ try{ localStorage.setItem(k,v); }catch{/* storage full or blocked */} };
+const safeDel=(k:string)=>{ try{ localStorage.removeItem(k); }catch{/* ignore */} };
+const safeGet=(k:string)=>{ try{ return localStorage.getItem(k); }catch{ return null; } };
 
 /** Quiz questions. Titles and labels are i18n keys (labels not starting with `q.`/`focus.` are shown as-is); the stored option values never change. */
 const Q:{k:keyof Answers;t:Key;sub?:Key;opts?:[string,string,string?][];multi?:boolean}[]=[
  {k:'goal',t:'q.goal.t',opts:[['build','q.goal.build','💪'],['lose','q.goal.lose','🔥'],['fit','q.goal.fit','🎖️']]},
- {k:'gender',t:'q.gender.t',opts:[['male','q.gender.male','♂'],['female','q.gender.female','♀']]},
- {k:'age',t:'q.age.t',opts:[['18-29','18–29'],['30-39','30–39'],['40-49','40–49'],['50+','50+']]},
- {k:'body',t:'q.body.t',opts:[['slim','q.body.slim'],['average','q.body.average'],['heavy','q.body.heavy'],['athletic','q.body.athletic']]},
+ {k:'age',t:'q.age.t',sub:'q.age.sub',opts:[['18-29','18–29'],['30-39','30–39'],['40-49','40–49'],['50+','50+']]},
  {k:'level',t:'q.level.t',sub:'q.level.sub',opts:[['beginner','q.level.beginner','q.level.beginner.sub'],['intermediate','q.level.intermediate','q.level.intermediate.sub'],['advanced','q.level.advanced','q.level.advanced.sub']]},
  {k:'place',t:'q.place.t',sub:'q.place.sub',opts:[['home','q.place.home'],['barracks','q.place.barracks'],['outdoors','q.place.outdoors']]},
  {k:'days',t:'q.days.t',opts:[['2','2'],['3','3'],['4','4'],['5','5']]},
@@ -42,16 +46,19 @@ const Q:{k:keyof Answers;t:Key;sub?:Key;opts?:[string,string,string?][];multi?:b
  {k:'height',t:'q.height.t'},
 ];
 const isKey=(x:string)=>x.startsWith('q.')||x.startsWith('focus.');
+export const MAX_STEP=Q.length-1;
 
 export default function App(){
-  const [s,setS]=useState<State>(load);
-  useEffect(()=>{localStorage.setItem(KEY,JSON.stringify(s));},[s]);
+  const [s,setS]=useState<State>(()=>loadState(safeGet(KEY),MAX_STEP));
+  useEffect(()=>{safeSet(KEY,JSON.stringify(s));},[s]);
   // Progression mode keeps its own key and never rewrites drillplan.v2.
-  const [prog,setProg]=useState<ProgState>(()=>loadProg(localStorage.getItem(PROG_KEY)));
-  useEffect(()=>{ if(prog.enabled||prog.placement) localStorage.setItem(PROG_KEY,JSON.stringify(prog)); else localStorage.removeItem(PROG_KEY); },[prog]);
+  const [prog,setProg]=useState<ProgState>(()=>loadProg(safeGet(PROG_KEY)));
+  useEffect(()=>{ if(prog.enabled||prog.placement) safeSet(PROG_KEY,JSON.stringify(prog)); else safeDel(PROG_KEY); },[prog]);
+  // Keep ladder targets inside the current goal's range (after a goal change, or old data); a goal change also resets streaks.
+  useEffect(()=>{ if(!Object.keys(prog.ladders).length) return; const n=fitToGoal(prog,s.a.goal); if(n!==prog) setProg(n); },[prog,s.a.goal]);
   const [placing,setPlacing]=useState(false);
   // Unanswered days/minutes (new quiz) fall back to the skip defaults so a plan is always well-formed.
-  const plan=useMemo(()=>generate(s.a),[s.a]);
+  const plan=useMemo(()=>generate(s.a,s.cycle??1),[s.a,s.cycle]);
   const up=(p:Partial<State>)=>setS(x=>({...x,...p}));
   const welcome=s.stage==='quiz'&&s.step===0&&!placing;
   return <div className={'shell'+(welcome?' welcome':'')}>
@@ -101,160 +108,272 @@ function Quiz({s,up}:{s:State;up:(p:Partial<State>)=>void}){
   </main>;
 }
 
+
 function Results({a,plan,next,prog}:{a:Answers;plan:Day[];next:()=>void;prog:()=>void}){
   const {t:_,date,num,ex,dayTitle}=useI18n();
   const b=bmiOf(a); const cat=b==null?'':_(b<18.5?'res.under':b<25?'res.healthy':b<30?'res.over':'res.obese');
-  const u=a.units==='metric'?'kg':'lb'; const chart=hasWeights(a); const w0=a.weight??0, t0=a.target??0;
-  const diff=t0-w0;
-  const weeks=Math.max(4,Math.round(Math.abs(diff)/(a.units==='metric'?0.5:1.1)));
+  const u=a.units==='metric'?'kg':'lb';
+  // The chart must fit the goal: no weight-loss line for "build muscle", no gain line for "lose fat".
+  const pj=projection(a); const chart=pj?.kind==='chart'?pj:null;
+  const w0=a.weight??0, t0=a.target??0, diff=t0-w0;
   const pts=Array.from({length:7},(_,i)=>w0+diff*(1-Math.pow(1-i/6,1.6)));
   const lo=Math.min(...pts)-2,hi=Math.max(...pts)+2;
   const P=pts.map((v,i)=>[20+i*43,110-((v-lo)/(hi-lo||1))*90]);
-  const end=date(Date.now()+weeks*7*864e5,{month:'short',day:'numeric'});
-  return <main className="card">
+  const end=chart?date(Date.now()+chart.weeks*7*864e5,{month:'short',day:'numeric'}):'';
+  return <main className="card hasbar">
     <h1>{_('res.h')}</h1>
     <div className="stats">{b!=null&&<div><small>{_('res.bmi')}</small><b>{num(b,1)}</b><span className="muted">{cat}</span></div>}<div><small>{_('res.level')}</small><b>{_(('lvl.'+a.level) as Key)}</b></div><div><small>{_('res.schedule')}</small><b>{a.days??3}×{a.minutes??20}′</b></div></div>
     <p>{_('res.goal')} <b>{_(a.goal==='build'?'goal.build':a.goal==='lose'?'goal.lose':'goal.fit')}</b>{chart&&<> {_('res.reach')} <b>{a.target} {u}</b> {_('res.by')} <b>{end}</b></>}.</p>
-    {chart&&<svg viewBox="0 0 300 130" className="chart"><defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" className="chart-grad" stopOpacity=".5"/><stop offset="1" className="chart-grad" stopOpacity="0"/></linearGradient></defs>
+    {pj&&pj.kind!=='chart'&&<p className="note">{_(pj.kind==='same'?'res.same':pj.kind==='mismatch-build'?'res.mismatch.build':'res.mismatch.lose')}</p>}
+    {chart&&<svg viewBox="0 0 300 130" className="chart" role="img" aria-label={`${_('chart.now',{w:w0,u})} → ${end} · ${a.target}${u}`}><defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" className="chart-grad" stopOpacity=".5"/><stop offset="1" className="chart-grad" stopOpacity="0"/></linearGradient></defs>
       <path d={`M${P.map(p=>p.join(',')).join(' L')} L278,120 L20,120Z`} fill="url(#g)"/>
       <polyline points={P.map(p=>p.join(',')).join(' ')} fill="none" className="chart-line" strokeWidth="3"/>
       <circle cx={P[0][0]} cy={P[0][1]} r="5" className="chart-start"/><circle cx={P[6][0]} cy={P[6][1]} r="6" className="chart-end"/>
       <text x="20" y="128" className="ax">{_('chart.now',{w:w0,u})}</text><text x="280" y="128" textAnchor="end" className="ax">{end} · {a.target}{u}</text></svg>}
+    {chart&&chart.dir>0&&<p className="tiny muted">{_('res.gainNote',{r:num(chart.rate,2),u})}</p>}
     <h2>{_('res.preview')}</h2>
-    {[1,2,3,4].map(w=><details key={w} open={w===1}><summary>{_('res.week',{w})}</summary>{plan.filter(d=>d.week===w).map(d=><div key={d.day} className="mini"><b>{_('res.day',{d:d.day,title:dayTitle(d)})}</b><span className="muted"> {d.items.filter(i=>i.ex.cat!=='prep'&&i.ex.cat!=='recovery').map(i=>ex(i.ex).name).join(' · ')}</span></div>)}</details>)}
+    {[1,2,3,4].map(w=><details key={w} open={w===1}><summary>{_('res.week',{w})}{w===4?<> · <span className="muted">{_('pl.deload').toLowerCase()}</span></>:null}</summary>{plan.filter(d=>d.week===w).map(d=><div key={d.day} className="mini"><b>{_('res.day',{d:d.day,title:dayTitle(d)})}</b><span className="muted"> {d.items.filter(i=>i.ex.cat!=='prep'&&i.ex.cat!=='recovery').map(i=>ex(i.ex).name).join(' · ')}</span></div>)}</details>)}
     <div className="offer"><b>{_('offer.b')}</b><p className="muted">{_('offer.p')}</p>
       <button className="ghost" onClick={prog}>{_('offer.btn')}</button></div>
-    <button className="cta sticky" onClick={next}>{_('res.start')}</button>
+    {/* Pinned in a bar with its own background (not floating over the list), so it never covers the Week 4 preview. */}
+    <div className="actionbar"><button className="cta" onClick={next}>{_('res.start')}</button></div>
   </main>;
 }
+
+const sameLocalDay=(a:number,b:number)=>new Date(a).toDateString()===new Date(b).toDateString();
 
 function AppArea({s,plan,up,prog,setProg,place}:{s:State;plan:Day[];up:(p:Partial<State>)=>void;prog:ProgState;setProg:(p:ProgState)=>void;place:()=>void}){
   const [tab,setTab]=useState<'today'|'library'|'progress'|'settings'>('today');
   const [info,setInfo]=useState<Ex|null>(null);
   const [theme,setTheme]=useTheme();
-  const [askReset,setAskReset]=useState<null|'progress'|'all'>(null);
-  const {t:_,tn,lang,setLang,ex:exT,cat,dayTitle,dateTime}=useI18n();
-  const [playing,setPlaying]=useState<Day|null>(null);
+  const [ask,setAsk]=useState<null|'progress'|'all'|'discard'>(null);
+  const {t:_,tn,lang,setLang,ex:exT,cat,dayTitle,dateTime,date}=useI18n();
+  const [playing,setPlaying]=useState<{day:Day;resume:Session|null}|null>(null);
+  const [session,setSession]=useState<Session|null>(()=>loadSession(safeGet(SESSION_KEY)));
+  const [prefs,setPrefsState]=useState<Prefs>(()=>loadPrefs(safeGet(PREFS_KEY)));
+  const setPrefs=(p:Prefs)=>{ setPrefsState(p); safeSet(PREFS_KEY,JSON.stringify(p)); };
+  const [gapMsg,setGapMsg]=useState(false);
+  const [msg,setMsg]=useState('');
+  const [pendingImport,setPendingImport]=useState<{exportedAt:string;values:Record<string,string>}|null>(null);
+  const fileRef=useRef<HTMLInputElement>(null);
+  const cycle=s.cycle??1;
   const base=plan.find(d=>!s.done[key(d)]);
   const progOn=prog.enabled&&Object.keys(prog.ladders).length>0;
-  const today=base&&progOn?progDay(base,prog,s.a):base;
+  const today=useMemo(()=>base&&progOn?progDay(base,prog,s.a):base,[base,progOn,prog,s.a]);
   const gap=progOn?gapDays(prog):null;
+  // A saved session is only offered for the same workout it was started on (same plan day and the same drills).
+  const resumable=session&&today&&session.key===key(today)&&session.sig===daySig(today)?session:null;
+  useEffect(()=>{ if(session&&!resumable&&!playing){ safeDel(SESSION_KEY); setSession(null); } },[session,resumable,playing]);
+  const saveSession=(x:Session|null)=>{ if(x) safeSet(SESSION_KEY,JSON.stringify(x)); else safeDel(SESSION_KEY); setSession(x); };
+  const start=(resume:Session|null)=>{ unlockAudio(); if(!today) return; if(!resume) saveSession(null); setPlaying({day:today,resume}); };
+  const lastDone=Object.values(s.done).reduce((m,t)=>Math.max(m,Date.parse(t)||0),0);
+  const twice=lastDone>0&&sameLocalDay(lastDone,Date.now());
   // The drill detail sheet is rendered next to the player (not instead of it), so tapping a drill in the
-  // player's list opens it right away and closing it returns to the same set. Leaving the player closes the sheet.
-  const leave=(ok:boolean,res?:LadderResults,mv?:LadderId[])=>{ if(ok&&playing){ up({done:{...s.done,[key(playing)]:new Date().toISOString()}}); if(res&&progOn) setProg(applyWorkout(prog,playing.items,res,mv??[],s.a.goal)); } setPlaying(null); setInfo(null); };
+  // player's list opens it right away and closing it returns to the same set (the player pauses its timer meanwhile).
+  const leave=(ok:boolean,res?:LadderResults,mv?:LadderId[])=>{
+    if(ok&&playing){ const d=playing.day; up({done:{...s.done,[key(d)]:new Date().toISOString()}}); if(res&&progOn) setProg(applyWorkout(prog,d.items,res,mv??[],s.a.goal,{deload:!!d.deload})); }
+    saveSession(null); setPlaying(null); setInfo(null);
+  };
+  const exportBackup=()=>{
+    const b=makeBackup(localStorage,MAX_STEP); const file=backupFileName();
+    const url=URL.createObjectURL(new Blob([JSON.stringify(b,null,2)],{type:'application/json'}));
+    const a=document.createElement('a'); a.href=url; a.download=file; a.rel='noopener'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1000); setMsg(_('exp.done',{file}));
+  };
+  const importFile=(f:File|undefined)=>{
+    if(fileRef.current) fileRef.current.value='';
+    if(!f) return; if(f.size>MAX_BACKUP_BYTES){ setMsg(_('imp.err.size')); return; }
+    f.text().then(text=>{ const r=parseBackup(text,MAX_STEP); if(!r.ok){ setMsg(_(`imp.err.${r.error}` as Key)); return; } setMsg(''); setPendingImport(r); }).catch(()=>setMsg(_('imp.err.read')));
+  };
+  const sw=(on:boolean,label:string,flip:()=>void,note?:string,disabled?:boolean)=><div className="setrow"><span>{label}{note&&<small className="muted">{note}</small>}</span>
+    <button role="switch" aria-checked={on} aria-label={label} disabled={disabled} className={'switch'+(on?' on':'')} onClick={flip}><i/></button></div>;
+  const kicker=today?(cycle>1?_('today.weekC',{c:cycle,w:today.week,d:today.day}):_('today.week',{w:today.week,d:today.day})):'';
   return <>
-  {playing?<Player day={playing} info={setInfo} prog={prog} close={leave}/>:<main className="card app">
+  {playing?<Player day={playing.day} dayKey={key(playing.day)} initial={playing.resume} paused={!!info} prog={prog} prefs={prefs} info={setInfo} save={saveSession} close={leave}/>:<main className="card app">
     {tab==='today'&&(today?<>
-      <small className="muted">{_('today.week',{w:today.week,d:today.day})}</small><h1>{dayTitle(today)}</h1>
-      <p className="muted">{_('today.meta',{drills:tn('today.drills',today.items.length),m:s.a.minutes??20,eq:_(progOn&&prog.pullupBar?'eq.bar':'eq.none')})}</p>
-      {gap!=null&&gap>14&&<p className="note">{tn('today.gap',gap)}</p>}
-      <button className="cta" onClick={()=>setPlaying(today)}>{_('today.start')}</button>
+      {resumable&&<div className="resume" role="region" aria-label={_('resume.h')}><b>{_('resume.h')}</b>
+        <p className="muted">{_('resume.p',{title:dayTitle(today),pct:Math.round(Math.min(resumable.i,buildPhases(today).length)/Math.max(1,buildPhases(today).length)*100),time:dateTime(Date.parse(resumable.savedAt))})}</p>
+        <div className="row2"><button className="cta" onClick={()=>start(resumable)}>{_('resume.btn')}</button><button className="ghost" onClick={()=>setAsk('discard')}>{_('resume.discard')}</button></div></div>}
+      <small className="muted">{kicker}</small><h1>{dayTitle(today)}</h1>
+      <p className="muted">{_('today.meta',{drills:tn('today.drills',today.items.length),m:estimateMin(today),eq:_(progOn&&prog.pullupBar?'eq.bar':'eq.none')})}</p>
+      {today.deload&&<p className="note">{_('today.deload')}</p>}
+      {twice&&<p className="note">{_('today.twice')}</p>}
+      {progOn&&suggestDropBack(prog)&&gap!=null&&<div className="note gapnote"><span>{tn('today.gap',gap)}</span>
+        <div className="row2"><button className="ghost" onClick={()=>{setProg(dropBack(prog,s.a.goal));setGapMsg(true);}}>{_('gap.drop')}</button><button className="ghost" onClick={()=>setProg({...prog,gapAck:new Date().toISOString()})}>{_('gap.keep')}</button></div></div>}
+      {gapMsg&&<p className="note" role="status">{_('gap.dropped')}</p>}
+      {!resumable&&<button className="cta" onClick={()=>start(null)}>{_('today.start')}</button>}
       <ol className="list">{today.items.map((i,n)=><li key={n}><button className="rowbtn" onClick={()=>setInfo(i.ex)} aria-label={_('show.demo',{name:exT(i.ex).name})}><span className={'pill '+i.ex.cat}>{cat(i.ex.cat)}</span><b>{exT(i.ex).name}</b><span className="muted">{i.sets}× {i.reps?(i.perSide?_('item.repsSide',{n:i.reps}):_('item.reps',{n:i.reps})):_('item.secs',{n:i.secs??0})} ›</span></button></li>)}</ol>
       <p className="tiny muted">{_('today.tap')}</p>
-    </>:<><h1>{_('today.done.h')}</h1><p>{_('today.done.p',{n:plan.length})}</p></>)}
+    </>:<><h1>{_('today.done.h')}</h1><p>{_('today.done.p',{n:plan.length})}</p>
+      <button className="cta" onClick={()=>up({done:{},cycle:cycle+1})}>{_('today.nextCycle',{c:cycle+1})}</button></>)}
     {tab==='library'&&<><h1>{_('lib.h')}</h1><p className="muted">{_('lib.p',{n:LIB.length})}</p>
       <ul className="list">{LIB.map(e=><li key={e.id}><button className="rowbtn libitem" onClick={()=>setInfo(e)}><Demo id={e.id} name={exT(e).name} thumb/><span className="t"><b>{exT(e).name}</b><small>{exT(e).source}</small></span><span className="muted">›</span></button></li>)}</ul></>}
     {tab==='progress'&&<><h1>{_('prog.h')}</h1>
-      {progOn&&<><h2>{_('prog.ladders')}</h2><LadderList prog={prog} goal={s.a.goal}/><h2>{_('prog.sessions')}</h2></>}<p>{_('prog.count',{a:Object.keys(s.done).length,b:plan.length})}</p>
+      {progOn&&<><h2>{_('prog.ladders')}</h2><LadderList prog={prog} goal={s.a.goal} onStep={(l,dir)=>{const lp=prog.ladders[l]; if(lp) setProg({...prog,ladders:{...prog.ladders,[l]:stepBy(lp,l,dir,s.a.goal,prog.advancedHinge)}});}}/><h2>{_('prog.sessions')}</h2></>}<p>{_('prog.count',{a:Object.keys(s.done).length,b:plan.length})}</p>
       <div className="progress"><div style={{width:`${Object.keys(s.done).length/plan.length*100}%`}}/></div>
-      <div className="cal">{plan.map(d=><div key={key(d)} className={'cell'+(s.done[key(d)]?' done':'')+(d===today?' next':'')}><small>{_('cal.w')}{d.week}</small>{_('cal.d')}{d.day}</div>)}</div>
+      <div className="cal">{plan.map(d=><div key={key(d)} className={'cell'+(s.done[key(d)]?' done':'')+(d===base?' next':'')}><small>{_('cal.w')}{d.week}</small>{_('cal.d')}{d.day}</div>)}</div>
       {Object.entries(s.done).map(([k,t])=>{const m=/^w(\d+)d(\d+)$/.exec(k);return <div key={k} className="mini">✓ {m?_('sess.code',{w:m[1],d:m[2]}):k.toUpperCase()} — {dateTime(new Date(t).getTime())}</div>;})}</>}
     {tab==='settings'&&<><h1>{_('set.h')}</h1>
       <h2>{_('set.theme')}</h2>
       <div className="tpick" role="radiogroup" aria-label={_('set.themeLabel')}>{([...THEMES,'system'] as ThemePref[]).map(t=><button key={t} role="radio" aria-checked={theme===t} className={theme===t?'on':''} onClick={()=>setTheme(t)}><span className={'sw'+(t==='system'?' sys':'')} aria-hidden="true">{t==='system'?<><i style={{background:SWATCH.white[0]}}/><i style={{background:SWATCH.dark[0]}}/></>:SWATCH[t].map((c,i)=><i key={i} style={{background:c}}/>)}</span><span>{_(('theme.'+t) as 'theme.white')}</span></button>)}</div>
       <h2>{_('set.lang')}</h2>
       <div className="themes langsw" role="radiogroup" aria-label={_('set.langLabel')}>{(LANGS as Lang[]).map(l=><button key={l} role="radio" aria-checked={lang===l} lang={l} className={lang===l?'on':''} onClick={()=>setLang(l)}>{l==='en'?'English':'Español'}</button>)}</div>
+      <h2>{_('set.cues')}</h2>
+      {sw(prefs.sound,_('set.sound'),()=>{ unlockAudio(); setPrefs({...prefs,sound:!prefs.sound}); },_('set.soundNote'))}
+      {sw(prefs.vibrate&&canVibrate(),_('set.vibrate'),()=>setPrefs({...prefs,vibrate:!prefs.vibrate}),canVibrate()?_('set.vibrateNote'):_('set.vibrateNo'),!canVibrate())}
+      <p className="tiny muted left">{_('set.wake')}</p>
       <ProgSettings prog={prog} set={setProg} retest={place} level={s.a.level} goal={s.a.goal}/>
       <h2>{_('set.data')}</h2>
-      <button className="ghost" onClick={()=>setAskReset('progress')}>{_('set.reset')}</button>
+      <button className="ghost" onClick={()=>setAsk('progress')}>{_('set.reset')}</button>
       <button className="ghost" onClick={()=>up({stage:'quiz',step:0})}>{_('set.retake')}</button>
-      <button className="ghost danger" onClick={()=>setAskReset('all')}>{_('set.resetAll')}</button>
+      <button className="ghost danger" onClick={()=>setAsk('all')}>{_('set.resetAll')}</button>
+      <h2>{_('set.backup')}</h2>
+      <p className="tiny muted left">{_('set.backupNote')}</p>
+      <button className="ghost" onClick={exportBackup}>{_('set.export')}</button>
+      <button className="ghost" onClick={()=>fileRef.current?.click()}>{_('set.import')}</button>
+      <input ref={fileRef} type="file" accept="application/json,.json" hidden aria-hidden="true" tabIndex={-1} onChange={e=>importFile(e.target.files?.[0])}/>
+      {msg&&<p className="note" role="status">{msg}</p>}
+      <p className="tiny muted left">{_('set.offline')}</p>
       <div className="about"><b>{_('about.h')}</b><br/>{_('about.intro')}<br/><br/><b>Video demos</b> are short silent clips, cropped and shortened. Most are cut from official U.S. Army and U.S. Marine Corps demonstration videos (the Marine clips are Marine Corps Force Fitness videos listed on DVIDS), which as works of the U.S. Government are public domain (17 U.S.C. §105). Burpee and Squat Thrust come from Wikimedia Commons under CC BY-SA, and Flutter Kicks from an Army National Guard "Guard Your Health" video found on YouTube:<ul className="srcs">{Object.values(ARMY_SOURCES).map(s => <li key={s.url}>{s.org}: <a href={s.url} target="_blank" rel="noopener noreferrer">{s.title}</a> ({s.channel})</li>)}</ul>The two CC BY-SA clips stay under CC BY-SA 4.0 / 3.0. Progression steps: Shrimp Squat is cut from "Basic single leg squat.webm" by RickyBennison (Wikimedia Commons, CC BY-SA 4.0, cropped and shortened; the clip stays under CC BY-SA 4.0). Photo pairs (One-Arm Push-Up, Inverted Row, Sliding Leg Curl, Nordic Curl) are from free-exercise-db, released into the public domain under the Unlicense. Steps with no free footage use Drill Plan's own drawings. The appearance of U.S. Department of Defense (DoD) visual information does not imply or constitute DoD endorsement. Drill Plan is not affiliated with the U.S. Army or the U.S. Marine Corps. {_('about.safety')}</div></>}
     <nav>{(['today','library','progress','settings'] as const).map(t=><button key={t} className={tab===t?'on':''} onClick={()=>setTab(t)}>{_(('nav.'+t) as Key)}</button>)}</nav>
   </main>}
   {info&&<Details ex={info} close={()=>setInfo(null)} back={playing?'back.workout':tab==='library'?'back.library':'back.plan'}/>}
-  {askReset&&<Confirm title={_('confirm.title')} body={_(askReset==='all'?'reset.all.body':'reset.progress.body')} onCancel={()=>setAskReset(null)} onConfirm={()=>{
-    if(askReset==='all'){ localStorage.removeItem(KEY); localStorage.removeItem(PROG_KEY); location.reload(); return; }
-    up({done:{}}); setAskReset(null);
+  {ask&&<Confirm title={_('confirm.title')} body={_(ask==='all'?'reset.all.body':ask==='discard'?'discard.body':'reset.progress.body')} okLabel={ask==='discard'?_('discard.ok'):undefined} onCancel={()=>setAsk(null)} onConfirm={()=>{
+    if(ask==='all'){ safeDel(KEY); safeDel(PROG_KEY); safeDel(SESSION_KEY); location.reload(); return; }
+    if(ask==='discard'){ saveSession(null); setAsk(null); return; }
+    up({done:{}}); setAsk(null);
+  }}/>}
+  {pendingImport&&<Confirm title={_('imp.title')} body={_('imp.body',{date:date(Date.parse(pendingImport.exportedAt),{year:'numeric',month:'short',day:'numeric'})})} okLabel={_('imp.ok')} onCancel={()=>setPendingImport(null)} onConfirm={()=>{
+    try{ applyBackup(localStorage,pendingImport.values); }catch{ setMsg(_('imp.err.read')); setPendingImport(null); return; }
+    location.reload();
   }}/>}
   </>;
 }
 
-
-type Phase={item:Item;set:number;kind:'work'|'rest'};
 const RATES:[Rating,Key,Key][]=[['easy','rate.easy','rate.easyD'],['right','rate.right','rate.rightD'],['hard','rate.hard','rate.hardD']];
-function Player({day,close,info,prog}:{day:Day;close:(ok:boolean,res?:LadderResults,moveUp?:LadderId[])=>void;info:(e:Ex)=>void;prog:ProgState}){
+
+/**
+ * Workout player.
+ * - Timers run on the wall clock (no drift when the phone locks) and pause while the how-to sheet or a dialog is open.
+ * - Ladder reps start "not logged": tap − / + (starting from the target) or "Did N"; nothing is logged by just tapping through.
+ * - Ladder holds use a count-up stopwatch, so you can log more than the target; the seconds can be corrected with − / +.
+ * - Going back with Prev shows the value logged for that set, and re-logging changes only that set.
+ * - Progress is saved after every step (drillplan.session.v1) so a reload can resume; Quit asks first.
+ */
+function Player({day,dayKey,initial,paused,close,info,prog,prefs,save}:{day:Day;dayKey:string;initial:Session|null;paused:boolean;close:(ok:boolean,res?:LadderResults,moveUp?:LadderId[])=>void;info:(e:Ex)=>void;prog:ProgState;prefs:Prefs;save:(s:Session|null)=>void}){
   const {t:_,ex:exT,step:stepT,ladderName,dayTitle,upper}=useI18n();
-  const phases=useMemo(()=>{const p:Phase[]=[];day.items.forEach(item=>{for(let k=1;k<=item.sets;k++){p.push({item,set:k,kind:'work'});p.push({item,set:k,kind:'rest'});}});return p;},[day]);
-  const [i,setI]=useState(0); const ph=phases[i];
-  const dur=ph?(ph.kind==='rest'?ph.item.rest:ph.item.secs??0):0;
-  // The countdown is keyed to its phase so a stale 0 from the previous phase never skips the next one.
-  const [tick,setTick]=useState({i:0,t:dur}); const t=tick.i===i?tick.t:dur; const [run,setRun]=useState(true);
-  const [res,setRes]=useState<LadderResults>({});
-  const [count,setCount]=useState(0);
-  const [ask,setAsk]=useState<LadderId|null>(null);
-  const [mv,setMv]=useState<LadderId[]>([]);
+  const phases=useMemo(()=>buildPhases(day),[day]);
+  const sig=useMemo(()=>daySig(day),[day]);
+  const [i,setI]=useState(()=>Math.min(initial?.i??0,phases.length)); const ph:Phase|undefined=phases[i];
+  const [res,setRes]=useState<Logs>(()=>initial?.res??{});
+  const [ask,setAsk]=useState<LadderId|null>(()=>initial?.ask??null);
+  const [mv,setMv]=useState<LadderId[]>(()=>initial?.mv??[]);
+  const [userPaused,setUserPaused]=useState(!!initial); // a resumed workout waits for you to press Resume
+  const [clock,setClock]=useState<Clock>(clockZero);
+  const [holding,setHolding]=useState(false);
+  const lad0=ph?.kind==='work'?ph.item.ladder:undefined;
+  const [draft,setDraft]=useState<number|null>(()=>lad0&&ph?valueAt(initial?.res??{},lad0,ph.set):null);
   const [note,setNote]=useState('');
-  const lad=ph?.kind==='work'?ph.item.ladder:undefined;
-  useEffect(()=>{ if(ph?.kind==='work') setCount(ph.item.reps??ph.item.secs??0);},[i,ph]);
+  const [quit,setQuit]=useState(false);
+  const [now,setNow]=useState(()=>Date.now());
+  const cued=useRef<{i:number;last:number;hit:boolean}>({i:-1,last:-1,hit:false});
+  useWakeLock(true);
+  const lad=lad0;
+  const isHold=!!(lad&&ph?.kind==='work'&&ph.item.secs!=null);
+  const isReps=!!(lad&&ph?.kind==='work'&&ph.item.reps!=null);
+  const dur=ph&&!isHold?(ph.kind==='rest'?ph.item.rest:ph.item.secs??0):0;
+  const blocked=paused||!!ask||quit;
+  const running=!!ph&&!blocked&&(isHold?holding:dur>0&&!userPaused);
+  useEffect(()=>{ setClock(c=>running?clockStart(c):clockStop(c)); },[running,i]);
+  useEffect(()=>{ if(!running) return; const h=setInterval(()=>setNow(Date.now()),200); return()=>clearInterval(h); },[running]);
+  // Save after every step so a reload (or a phone that kills the tab) can resume here.
+  useEffect(()=>{ save({v:1,key:dayKey,sig,i,res,mv,ask,savedAt:new Date().toISOString()}); },[i,res,mv,ask]); // eslint-disable-line react-hooks/exhaustive-deps
+  const go=(n:number)=>{ const p=phases[n]; const l=p?.kind==='work'?p.item.ladder:undefined;
+    setI(n); setClock(clockZero()); setHolding(false); setNote(''); setNow(Date.now()); setDraft(l&&p?valueAt(res,l,p.set):null); };
   /** Leave a work phase: ladder sets log the reps (or seconds held); after the last set ask for a rating. */
+  const finishSet=(v:number|null)=>{
+    if(!ph||!lad) return go(i+1);
+    const r2=logSet(res,lad,ph.set,v); setRes(r2);
+    if(ph.set===ph.item.sets&&logged(r2[lad]).length){ setAsk(lad); setHolding(false); setClock(clockZero()); return; }
+    go(i+1);
+  };
   const complete=()=>{
     setNote('');
-    if(ph?.kind==='work'&&lad){
-      const v=ph.item.reps!=null?count:Math.max(0,dur-t);
-      // A hold ended within 3 s (Done tapped right away) is not counted, so it can't register as a miss.
-      const ignore=ph.item.secs!=null&&v<3;
-      const cur=res[lad]?.reps??[]; const reps=ignore?cur:[...cur.slice(0,ph.set-1),v];
-      const nres={...res,[lad]:{...res[lad],reps}}; setRes(nres);
-      if(ignore) setNote(_('pl.skipped',{n:ph.set}));
-      if(ph.set===ph.item.sets&&reps.length){ setAsk(lad); return; }
+    if(isReps){ if(draft==null) return; finishSet(draft); return; }
+    if(isHold){
+      const v=holding?secsUp(clock):draft; if(v==null) return;
+      // A hold under 3 s (Stop tapped right away) is not counted, so it can't register as a miss.
+      if(v<3){ setNote(_('pl.skipped',{n:ph!.set})); finishSet(null); return; }
+      finishSet(v); return;
     }
-    setI(x=>x+1);
+    go(i+1);
   };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(()=>{ if(!run||!ph||!dur||ask) return; if(t<=0){complete();return;} const h=setTimeout(()=>setTick({i,t:t-1}),1000); return()=>clearTimeout(h);},[t,i,run,ph,dur,ask]);
+  // Countdown end and cues (last 3 s, end; target reached on a hold).
+  const left=dur?secsLeft(dur,clock,now):0; const upS=isHold?secsUp(clock,now):0;
+  useEffect(()=>{
+    if(!running||!ph) return;
+    if(cued.current.i!==i) cued.current={i,last:-1,hit:false};
+    if(isHold){ if(!cued.current.hit&&upS>=(ph.item.secs??0)){ cued.current.hit=true; cue(prefs,'target'); } return; }
+    if(left<=3&&left>0&&cued.current.last!==left){ cued.current.last=left; cue(prefs,'tick'); }
+    if(left<=0){ cue(prefs,'end'); complete(); }
+  },[now,running]); // eslint-disable-line react-hooks/exhaustive-deps
   if(!ph){
-    const rows=day.items.filter(it=>it.ladder&&res[it.ladder]?.reps.length);
+    const rows=day.items.filter(it=>it.ladder&&logged(res[it.ladder]).length);
     return <main className="card center"><h1>{_('fin.h')}</h1><p>{_('fin.sub',{title:dayTitle(day),w:day.week,d:day.day})}</p>
       {rows.length>0&&<div className="summary">{rows.map(it=>{const l=it.ladder!; const r=res[l]!; const steps=stepsOf(l,prog.advancedHinge); const lp=prog.ladders[l]; const nxt=lp&&steps[lp.stepIndex+1];
-        return <div key={l} className="mini"><b>{ladderName(l)}: {exT(it.ex).name}</b><span className="muted"> {r.reps.join(' / ')}{it.secs?' s':''} · {_(RATES.find(x=>x[0]===r.rating)?.[1]??'rate.right')}</span>
-          {r.rating==='easy'&&nxt&&<label className="mvup"><input type="checkbox" checked={mv.includes(l)} onChange={e=>setMv(e.target.checked?[...mv,l]:mv.filter(x=>x!==l))}/> <span>{_('fin.move',{name:'\u0000'}).split('\u0000').flatMap((part,n)=>n?[<b key="b">{stepT(nxt).name}</b>,part]:[part])}</span></label>}</div>;})}</div>}
-      <button className="cta" onClick={()=>close(true,res,mv)}>{_('fin.log')}</button></main>;
+        return <div key={l} className="mini"><b>{ladderName(l)}: {exT(it.ex).name}</b><span className="muted"> {logged(r).join(' / ')}{it.secs?' s':''} · {_(RATES.find(x=>x[0]===r.rating)?.[1]??'rate.right')}</span>
+          {r.rating==='easy'&&nxt&&!day.deload&&<label className="mvup"><input type="checkbox" checked={mv.includes(l)} onChange={e=>setMv(e.target.checked?[...mv,l]:mv.filter(x=>x!==l))}/> <span>{_('fin.move',{name:'\u0000'}).split('\u0000').flatMap((part,n)=>n?[<b key="b">{stepT(nxt).name}</b>,part]:[part])}</span></label>}</div>;})}</div>}
+      <button className="cta" onClick={()=>close(true,toResults(res),mv)}>{_('fin.log')}</button></main>;
   }
   const ex=ph.item.ex; const exTx=exT(ex); const nextEx=phases.slice(i+1).find(p=>p.kind==='work');
   const step=lad?prog.ladders[lad]:undefined; const nSteps=lad?stepsOf(lad,prog.advancedHinge).length:0;
+  const quitDlg=quit&&<Confirm title={_('quit.title')} body={_('quit.body')} okLabel={_('quit.ok')} onCancel={()=>setQuit(false)} onConfirm={()=>{setQuit(false);close(false);}}/>;
   if(ask){ const it=day.items.find(x=>x.ladder===ask)!; return <main className="card player rate">
     <div className="row"><button className="link" onClick={()=>setAsk(null)}>{_('back')}</button><span /></div>
     <small className="muted">{_('rate.hdr',{name:upper(ladderName(ask))})}</small><h1>{_('rate.q',{name:exT(it.ex).name})}</h1>
-    <p className="muted">{_('rate.logged',{reps:res[ask]?.reps.join(' / ')??'',u:it.secs?' s':''})}</p>
-    <div className="opts">{RATES.map(([k,l,d])=><button key={k} className="opt" onClick={()=>{setRes({...res,[ask]:{...res[ask]!,rating:k}});setAsk(null);setI(x=>x+1);}}><b>{_(l)}</b><span className="muted">{_(d)}</span></button>)}</div>
+    <p className="muted">{_('rate.logged',{reps:logged(res[ask]).join(' / '),u:it.secs?' s':''})}</p>
+    <div className="opts">{RATES.map(([k,l,d])=><button key={k} className="opt" onClick={()=>{setRes({...res,[ask]:{...res[ask]!,rating:k}});setAsk(null);go(i+1);}}><b>{_(l)}</b><span className="muted">{_(d)}</span></button>)}</div>
   </main>; }
+  const target=ph.item.reps??ph.item.secs??0;
+  const bump=(d:number)=>setDraft(v=>Math.max(0,(v??target)+d));
+  const shownHold=holding?upS:draft;
+  const canLog=isReps?draft!=null:isHold?(holding||draft!=null):true;
   return <main className={'card player '+ph.kind}>
-    <div className="row"><button className="link" onClick={()=>close(false)}>{_('pl.quit')}</button><span className="muted">{Math.round(i/phases.length*100)}%</span></div>
+    <div className="row"><button className="link" onClick={()=>setQuit(true)}>{_('pl.quit')}</button><span className="muted">{Math.round(i/phases.length*100)}%</span></div>
     <div className="progress"><div style={{width:`${i/phases.length*100}%`}}/></div>
-    <small className="muted">{ph.kind==='rest'?_('pl.rest'):_('pl.set',{n:ph.set,m:ph.item.sets})} · {upper(exTx.source)}</small>
+    <small className="muted">{ph.kind==='rest'?_('pl.rest'):_('pl.set',{n:ph.set,m:ph.item.sets})}{day.deload?` · ${_('pl.deload')}`:''} · {upper(exTx.source)}</small>
     <h1>{ph.kind==='rest'?_('pl.recover'):exTx.name}</h1>
     {lad&&step&&ph.kind==='work'&&<div className="rung"><span>{_('pl.step',{a:step.stepIndex+1,b:nSteps})}</span><div className="progress"><div style={{width:`${(step.stepIndex+1)/nSteps*100}%`}}/></div><span className="muted">{_('pl.rungInfo',{lo:ph.item.lo??'',hi:ph.item.hi??'',u:ph.item.secs?' s':'',side:ph.item.perSide?_('side.per'):'',n:step.streakTop})}</span></div>}
     {(()=>{const shown=ph.kind==='rest'?nextEx?.item.ex:ex; return shown&&<><Demo key={shown.id} id={shown.id} name={exT(shown).name}/>{ph.kind==='rest'&&<p className="demo-label">{_('pl.upnext',{name:exT(shown).name})}</p>}</>;})()}
-    {lad&&ph.kind==='work'&&ph.item.reps!=null?<div className="replog" aria-label={_('pl.repsDone')}>
-      <button className="ghost" aria-label={_('pl.less')} onClick={()=>setCount(Math.max(0,count-1))}>−</button>
-      <div className="ring"><b>{count}</b><small>{_('pl.repsTarget',{u:_(ph.item.perSide?'pl.repsSide':'pl.reps'),n:ph.item.reps})}</small></div>
-      <button className="ghost" aria-label={_('pl.more')} onClick={()=>setCount(count+1)}>+</button></div>
-    :<div className="ring">{ph.kind==='work'&&ph.item.reps?<><b>{ph.item.reps}</b><small>{_('pl.reps')}</small></>:<><b>{t}</b><small>{_('pl.sec')}</small></>}</div>}
+    {isReps?<><div className="replog" aria-label={_('pl.repsDone')}>
+      <button className="ghost" aria-label={_('pl.less')} onClick={()=>bump(-1)}>−</button>
+      <div className={'ring'+(draft==null?' empty':'')} aria-live="polite"><b>{draft??'–'}</b><small>{_('pl.repsTarget',{u:_(ph.item.perSide?'pl.repsSide':'pl.reps'),n:target})}</small>{draft==null&&<small className="hint">{_('pl.notLogged')}</small>}</div>
+      <button className="ghost" aria-label={_('pl.more')} onClick={()=>bump(1)}>+</button></div>
+      <div className="logtools"><button className="chip" aria-label={_('pl.didTargetAria',{n:target})} onClick={()=>setDraft(target)}>{_('pl.didTarget',{n:target})}</button><button className="link" onClick={()=>finishSet(null)}>{_('pl.skipSet')}</button></div></>
+    :isHold?<><div className="replog" aria-label={_('pl.secsDone')}>
+      <button className="ghost" aria-label={_('pl.lessSec')} disabled={holding} onClick={()=>bump(-1)}>−</button>
+      <div className={'ring'+(holding?' live':shownHold==null?' empty':'')} aria-live="off"><b>{shownHold??'–'}</b><small>{_('pl.holdTarget',{n:target})}</small>{!holding&&draft==null&&<small className="hint">{_('pl.notLogged')}</small>}</div>
+      <button className="ghost" aria-label={_('pl.moreSec')} disabled={holding} onClick={()=>bump(1)}>+</button></div>
+      <div className="logtools"><button className="chip" onClick={()=>{ if(holding){ setDraft(secsUp(clock)); setHolding(false); setClock(clockZero()); } else { unlockAudio(); setClock(clockZero()); setDraft(null); setHolding(true); } }}>{holding?_('pl.holdStop'):draft!=null?_('pl.holdAgain'):_('pl.holdStart')}</button><button className="link" onClick={()=>finishSet(null)}>{_('pl.skipSet')}</button></div>
+      {holding&&upS>=target&&<p className="note" role="status">{_('pl.holdHit')}</p>}</>
+    :<div className="ring">{ph.kind==='work'&&ph.item.reps?<><b>{ph.item.reps}</b><small>{_('pl.reps')}</small></>:<><b>{left}</b><small>{_('pl.sec')}</small></>}</div>}
     {note&&<p className="note" role="status">{note}</p>}
     {ph.kind==='work'&&<p className="how">{exTx.how}</p>}
     {ph.kind==='rest'&&nextEx&&<p className="muted">{_('pl.next')} <b>{exT(nextEx.item.ex).name}</b></p>}
     <div className="actionbar playerbar"><div className="ctrls">
-      <button className="ghost" disabled={!i} onClick={()=>setI(i-1)}>{_('pl.prev')}</button>
-      {dur>0&&<button className="ghost" onClick={()=>setRun(!run)}>{_(run?'pl.pause':'pl.resume')}</button>}
-      <button className="cta" onClick={complete}>{ph.kind==='work'&&ph.item.reps?_(lad?'pl.logset':'pl.done'):_(lad&&ph.kind==='work'?'pl.done':'pl.skip')}</button></div></div>
+      <button className="ghost" disabled={!i} onClick={()=>go(i-1)}>{_('pl.prev')}</button>
+      {dur>0&&<button className="ghost" onClick={()=>{unlockAudio();setUserPaused(!userPaused);}}>{_(userPaused?'pl.resume':'pl.pause')}</button>}
+      <button className="cta" disabled={!canLog} onClick={complete}>{ph.kind==='work'&&ph.item.reps?_(lad?'pl.logset':'pl.done'):_(lad&&ph.kind==='work'?'pl.logset':'pl.skip')}</button></div></div>
     <ul className="list small">{day.items.map((it,n)=><li key={n} className={it===ph.item?'cur':''}><button className="rowbtn" onClick={()=>info(it.ex)}><b>{exT(it.ex).name}</b></button><span className="muted">{it.sets}×{it.reps?it.reps:_('item.secs',{n:it.secs??0})}</span></li>)}</ul>
+    {quitDlg}
   </main>;
 }
 
 function Details({ex,close,back}:{ex:Ex;close:()=>void;back:Key}){
   const {t:_,ex:exT,cat,upper}=useI18n(); const x=exT(ex);
-  return <div className="sheet" role="dialog" aria-modal="true" aria-label={_('det.aria',{name:x.name})}>
+  const box=useRef<HTMLDivElement>(null);
+  useFocusTrap(box,close); // Tab stays inside the sheet, Escape closes it, focus returns to the drill you tapped
+  return <div className="sheet" role="dialog" aria-modal="true" aria-label={_('det.aria',{name:x.name})} ref={box}>
     <div className="row"><button className="link" onClick={close} autoFocus>‹ {_(back)}</button><span className={'pill '+ex.cat}>{cat(ex.cat)}</span></div>
     <small className="muted kicker">{_('det.kicker')}</small><h1>{x.name}</h1>
     <small className="muted">{upper(x.source)}</small>

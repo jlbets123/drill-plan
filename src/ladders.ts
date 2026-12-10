@@ -8,6 +8,7 @@ export interface Step {
   approx?: boolean;
   advanced?: boolean;
 }
+/** Core ladder holds only (V-Up was moved out so the unit never flips secs → reps → secs; see migrateProg). */
 export interface Ladder { id: LadderId; name: string; steps: Step[]; }
 
 export const LADDERS: Record<LadderId, Ladder> = {
@@ -41,7 +42,7 @@ export const LADDERS: Record<LadderId, Ladder> = {
   squat: { id: 'squat', name: 'Squat', steps: [
     { id: 'sq_box', name: 'Box Squat', unit: 'reps', demo: 'sq_box', how: 'Stand in front of a chair or bench, feet shoulder-width. Sit back and down until you lightly touch the seat, without dropping, then stand up through the whole foot.' },
     { id: 'sq_std', name: 'Squat', unit: 'reps', demo: 'airsquat', how: 'Feet shoulder-width, arms forward for balance. Sit the hips back and down until the thighs are parallel or lower, knees tracking over the toes, then stand tall.' },
-    { id: 'sq_tempo', name: 'Tempo Squat (3 s down, 1 s pause)', unit: 'reps', demo: 'airsquat', how: 'A normal squat, but take 3 full seconds to lower, pause 1 second at the bottom without bouncing, then stand up.' },
+    { id: 'sq_tempo', name: 'Tempo Squat (3 s down, 1 s pause)', unit: 'reps', demo: 'airsquat', approx: true, how: 'A normal squat, but take 3 full seconds to lower, pause 1 second at the bottom without bouncing, then stand up.' },
     { id: 'sq_split', name: 'Split Squat', unit: 'reps', perSide: true, demo: 'sq_split', how: 'Long staggered stance, hands on hips. Keep the feet where they are and lower straight down until the back knee nearly touches the floor, then stand. Count reps per side.' },
     { id: 'sq_bulgarian', name: 'Bulgarian Split Squat', unit: 'reps', perSide: true, demo: 'sq_bulgarian', how: 'Rear foot on a bench or chair behind you, front foot far enough forward that the knee stays over the foot. Lower until the front thigh is about parallel, then drive up.' },
     { id: 'sq_apistol', name: 'Assisted Pistol Squat', unit: 'reps', perSide: true, demo: 'sq_apistol', how: 'Stand on one leg holding a door frame or post. Reach the free leg forward and squat down as low as you can control, using the hands only as much as needed, then stand.' },
@@ -62,7 +63,6 @@ export const LADDERS: Record<LadderId, Ladder> = {
     { id: 'core_tap', name: 'Shoulder-Tap Plank', unit: 'secs', demo: 'core_tap', how: 'High plank on straight arms, feet a little wide. Tap one shoulder with the opposite hand, then switch, keeping the hips as still as possible.' },
     { id: 'core_hollowtuck', name: 'Hollow Tuck Hold', unit: 'secs', demo: 'core_hollowtuck', how: 'On your back, press the low back into the floor, lift the shoulders and pull the knees toward the chest with arms reaching forward. Hold without the low back lifting.' },
     { id: 'core_hollow', name: 'Hollow Body Hold', unit: 'secs', demo: 'core_hollow', how: 'Low back pressed into the floor, arms overhead and legs straight, both lifted a few inches. Hold the banana shape. Bend the knees if the back arches.' },
-    { id: 'core_vup', name: 'V-Up', unit: 'reps', demo: 'vup', how: 'Lie flat, arms overhead. Lift straight legs and torso together, reaching the hands toward the feet, then lower under control.' },
     { id: 'core_tucklsit', name: 'Tuck L-Sit', unit: 'secs', demo: 'core_tucklsit', how: 'Sit between two sturdy chairs or on the floor with hands by the hips. Press down to lift the hips and feet, knees tucked to the chest. Hold.' },
     { id: 'core_lsit', name: 'L-Sit', unit: 'secs', demo: 'core_lsit', how: 'Same as the tuck L-sit with the legs straight out in front, parallel to the floor. Shoulders down, arms locked.' },
   ] },
