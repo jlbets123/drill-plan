@@ -38,7 +38,7 @@ eq('caption keys exist', Object.values(VIEW_KEYS).filter(k => !(k in EN)), []);
 const ptKeys = [...placementTests(true, 0), ...placementTests(false, 5)].map(t => t.key);
 eq('every placement test has name/cue/how keys', ptKeys.flatMap(k => (['name', 'cue', 'how'] as const).map(f => `pt.${k}.${f}`)).filter(k => !(k in EN)), []);
 eq('dynamic key families exist', [...['today', 'library', 'progress', 'settings'].map(t => `nav.${t}`), ...['chest', 'arms', 'back', 'core', 'legs', 'cardio'].map(f => `focus.${f}`),
-  ...['beginner', 'intermediate', 'advanced'].map(l => `lvl.${l}`), ...['light', 'dark', 'system'].map(t => `theme.${t}`), ...['rate.easy', 'rate.right', 'rate.hard', 'rate.easyD', 'rate.rightD', 'rate.hardD']].filter(k => !(k in EN)), []);
+  ...['beginner', 'intermediate', 'advanced'].map(l => `lvl.${l}`), ...['white', 'slate', 'dark', 'sand', 'system'].map(t => `theme.${t}`), ...['rate.easy', 'rate.right', 'rate.hard', 'rate.easyD', 'rate.rightD', 'rate.hardD']].filter(k => !(k in EN)), []);
 
 // --- language detection
 eq('es-MX -> es', detectLang('es-MX'), 'es');

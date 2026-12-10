@@ -6,7 +6,7 @@ import { LadderId, stepsOf } from './ladders';
 import { LadderList, Placement, ProgSettings } from './Prog';
 import { Ex, LIB, LEGACY_IDS } from './data';
 import { Demo } from './Demo';
-import { ThemePref, useTheme } from './theme';
+import { SWATCH, THEMES, ThemePref, useTheme } from './theme';
 import { Key, LANGS, Lang } from './i18n';
 import { useI18n } from './useI18n';
 
@@ -136,7 +136,7 @@ function AppArea({s,plan,up,prog,setProg,place}:{s:State;plan:Day[];up:(p:Partia
       {Object.entries(s.done).map(([k,t])=>{const m=/^w(\d+)d(\d+)$/.exec(k);return <div key={k} className="mini">✓ {m?_('sess.code',{w:m[1],d:m[2]}):k.toUpperCase()} — {dateTime(new Date(t).getTime())}</div>;})}</>}
     {tab==='settings'&&<><h1>{_('set.h')}</h1>
       <h2>{_('set.theme')}</h2>
-      <div className="themes" role="radiogroup" aria-label={_('set.themeLabel')}>{(['light','dark','system'] as ThemePref[]).map(t=><button key={t} role="radio" aria-checked={theme===t} className={theme===t?'on':''} onClick={()=>setTheme(t)}>{_(t==='light'?'theme.light':t==='dark'?'theme.dark':'theme.system')}</button>)}</div>
+      <div className="tpick" role="radiogroup" aria-label={_('set.themeLabel')}>{([...THEMES,'system'] as ThemePref[]).map(t=><button key={t} role="radio" aria-checked={theme===t} className={theme===t?'on':''} onClick={()=>setTheme(t)}><span className={'sw'+(t==='system'?' sys':'')} aria-hidden="true">{t==='system'?<><i style={{background:SWATCH.white[0]}}/><i style={{background:SWATCH.dark[0]}}/></>:SWATCH[t].map((c,i)=><i key={i} style={{background:c}}/>)}</span><span>{_(('theme.'+t) as 'theme.white')}</span></button>)}</div>
       <h2>{_('set.lang')}</h2>
       <div className="themes langsw" role="radiogroup" aria-label={_('set.langLabel')}>{(LANGS as Lang[]).map(l=><button key={l} role="radio" aria-checked={lang===l} lang={l} className={lang===l?'on':''} onClick={()=>setLang(l)}>{l==='en'?'English':'Español'}</button>)}</div>
       <ProgSettings prog={prog} set={setProg} retest={place} level={s.a.level} goal={s.a.goal}/>

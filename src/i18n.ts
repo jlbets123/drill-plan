@@ -69,7 +69,7 @@ export const EN = {
   'ladder.src': '{name} ladder · step {i}/{n}',
   'ladder.tempoHow': ' Bridge sessions: take 3 seconds to lower and pause 2 seconds at the hardest point.',
   // settings
-  'set.h': 'Settings', 'set.theme': 'Theme', 'set.themeLabel': 'Theme', 'theme.light': '☀ Light', 'theme.dark': '☾ Dark', 'theme.system': '◐ System',
+  'set.h': 'Settings', 'set.theme': 'Theme', 'set.themeLabel': 'Theme', 'theme.white': 'Clean white', 'theme.slate': 'Slate', 'theme.dark': 'Dark', 'theme.sand': 'Sand', 'theme.system': 'Match phone',
   'set.lang': 'Language', 'set.langLabel': 'Language', 'set.data': 'Data', 'set.reset': 'Reset progress', 'set.retake': 'Retake quiz', 'set.resetAll': 'Reset everything',
   'about.h': 'About & credits',
   'about.intro': 'Drill Plan is a free, open-source bodyweight military PT app. Your progress stays on this device. Drills follow the public-domain US Army physical readiness field manuals.',
@@ -189,7 +189,7 @@ export const ES: Record<Key, string> = {
   'ladder.push': 'Empuje', 'ladder.pull': 'Tracción', 'ladder.bar': 'Barra de dominadas', 'ladder.squat': 'Sentadilla', 'ladder.hinge': 'Bisagra de cadera', 'ladder.core': 'Core',
   'ladder.src': 'Escalera de {name} · paso {i}/{n}',
   'ladder.tempoHow': ' En las sesiones de puente, tarda 3 segundos en bajar y mantén 2 segundos en el punto más difícil.',
-  'set.h': 'Ajustes', 'set.theme': 'Tema', 'set.themeLabel': 'Tema', 'theme.light': '☀ Claro', 'theme.dark': '☾ Oscuro', 'theme.system': '◐ Sistema',
+  'set.h': 'Ajustes', 'set.theme': 'Tema', 'set.themeLabel': 'Tema', 'theme.white': 'Blanco', 'theme.slate': 'Pizarra', 'theme.dark': 'Oscuro', 'theme.sand': 'Arena', 'theme.system': 'Según el móvil',
   'set.lang': 'Idioma', 'set.langLabel': 'Idioma', 'set.data': 'Datos', 'set.reset': 'Reiniciar progreso', 'set.retake': 'Repetir el cuestionario', 'set.resetAll': 'Borrar todo',
   'about.h': 'Acerca de y créditos',
   'about.intro': 'Drill Plan es una app gratuita y de código abierto de entrenamiento físico militar con el peso corporal. Tu progreso se queda en este dispositivo. Los ejercicios siguen los manuales de preparación física del Ejército de EE. UU., que son de dominio público.',
