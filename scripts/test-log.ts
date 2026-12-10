@@ -1,5 +1,5 @@
 // Lifetime log: validation, migration from old data, personal bests, weekly streak, skill goals, backup round trip.
-import { LOG_KEY, emptyLog, loadLog, migrateLog, recordWorkout, sanitizeLog, stats, skillReached, stepsToSkill, beats } from '../src/log';
+import { LOG_KEY, eventsFor, recordsOf, emptyLog, loadLog, migrateLog, recordWorkout, sanitizeLog, stats, skillReached, stepsToSkill, beats } from '../src/log';
 import { emptyProg, startAt } from '../src/progression';
 import { generate, progDay, type Answers } from '../src/plan';
 import { makeBackup, parseBackup, applyBackup } from '../src/backup';
@@ -50,6 +50,11 @@ eq('not reached yet', skillReached('pushup', emptyLog(), p2), false);
 eq('reached by a logged rep', skillReached('pushup', { ...emptyLog(), pbs: { push_std: { v: 1, date: local(2026, 1, 1) } } }, p2), true);
 eq('L-sit needs 10 s', [skillReached('lsit', { ...emptyLog(), pbs: { core_lsit: { v: 6, date: local(2026, 1, 1) } } }, p2), skillReached('lsit', { ...emptyLog(), pbs: { core_lsit: { v: 12, date: local(2026, 1, 1) } } }, p2)], [false, true]);
 eq('reached by moving past the step', skillReached('pushup', emptyLog(), { ...p2, ladders: { push: startAt('push', 3, 'fit') } }), true);
+
+// fitness test records
+const tl = { ...emptyLog(), tests: [{ date: local(2026, 1, 1), mode: 'record' as const, ev: { pushups2: 30 } }, { date: local(2026, 2, 1), mode: 'practice' as const, ev: { pushups2: 50 } }, { date: local(2026, 3, 1), mode: 'record' as const, ev: { pushups2: 28, plank: 90 } }] };
+eq('records ignore practice', recordsOf(tl, 'pushups2'), { last: 28, best: 30, n: 2 });
+eq('pull-ups only with a bar', [eventsFor(false).map(e => e.id), eventsFor(true).length], [['pushups2', 'situps2', 'plank'], 4]);
 
 // backup round trip and strict import
 const store = new Map<string, string>(); const S = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) };

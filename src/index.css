@@ -214,3 +214,13 @@ button:disabled{opacity:1;color:var(--muted);cursor:default}
 .hlist li{gap:10px}.hlist li>span:first-child{min-width:92px;color:var(--muted);font-size:13px}.hlist li b{flex:1;font-weight:600}
 .pbnew{display:inline-block;margin-left:4px;font-weight:700;color:var(--accent)}
 .list.small .t{display:flex;flex-direction:column;flex:1}
+/* Fitness test and skill goals */
+.ring.tap{cursor:pointer;color:var(--ink);font:inherit}.ring.tap:active{transform:scale(.97)}
+.ring.live{border-color:var(--accent)}
+.ftrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.ftrow .t{display:flex;flex-direction:column;flex:1}.ftrow small{font-size:12px}
+.spark{width:100px;height:28px;flex:none}
+.goal.done{border-color:var(--primary)}.goal .row .link{min-width:44px;justify-content:center}
+.late{color:var(--danger)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.chip.on{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}
+.duefield{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--muted);margin:8px 0}.duefield input{min-height:44px;padding:8px 12px;border-radius:12px;border:2px solid var(--line);background:var(--surface);color:var(--ink);font:inherit}
+.player.work .actionbar .ctrls>*{flex:1}

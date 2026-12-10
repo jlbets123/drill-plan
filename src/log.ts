@@ -131,3 +131,11 @@ export function stepsToSkill(g: SkillId, prog: ProgState): number | null {
   const s = SKILLS[g]; const lp = prog.ladders[s.ladder]; if (!lp) return null;
   const i = stepsOf(s.ladder, true).findIndex(x => x.id === s.step); return Math.max(0, i - lp.stepIndex);
 }
+
+/** Events offered: pull-ups only with a bar. */
+export const eventsFor = (bar: boolean) => EVENTS.filter(e => !e.bar || bar);
+/** Last and best "record" score for an event (practice tests are kept but not counted as records). */
+export function recordsOf(log: Log, id: EventId): { last?: number; best?: number; n: number } {
+  const xs = log.tests.filter(t => t.mode === 'record' && t.ev[id] != null).map(t => t.ev[id]!);
+  return { last: xs[xs.length - 1], best: xs.length ? Math.max(...xs) : undefined, n: xs.length };
+}

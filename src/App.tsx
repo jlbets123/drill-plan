@@ -17,7 +17,9 @@ import { Logs, Phase, buildPhases, clockStart, clockStop, clockZero, Clock, dayS
 import { PREFS_KEY, Prefs, canVibrate, cue, loadPrefs, unlockAudio } from './cues';
 import { useWakeLock } from './wakelock';
 import { useFocusTrap } from './focus';
-import { LOG_KEY, Log, beats, loadLog, migrateLog, recordWorkout, stats } from './log';
+import { LOG_KEY, Log, MAX_TESTS, beats, loadLog, migrateLog, recordWorkout, skillReached, stats } from './log';
+import { FitTest } from './FitTest';
+import { Goals, TestHistory } from './Goals';
 import { STEP_BY_ID } from './ladders';
 import { MAX_BACKUP_BYTES, applyBackup, backupFileName, makeBackup, parseBackup } from './backup';
 
@@ -63,6 +65,9 @@ export default function App(){
   // Lifetime history, personal bests, test scores and skill goals (never wiped by a new cycle or "Reset progress").
   const [log,setLog]=useState<Log>(()=>loadLog(safeGet(LOG_KEY))??migrateLog(s.done,s.cycle??1,prog));
   useEffect(()=>{safeSet(LOG_KEY,JSON.stringify(log));},[log]);
+  // Stamp a skill goal as reached the first time its ladder step is logged (or passed).
+  useEffect(()=>{ if(!log.goals.some(g=>!g.achieved&&skillReached(g.skill,log,prog))) return; const now=new Date().toISOString();
+    setLog({...log,goals:log.goals.map(g=>!g.achieved&&skillReached(g.skill,log,prog)?{...g,achieved:now}:g)}); },[log,prog]);
   const [placing,setPlacing]=useState<false|'all'|'bar'>(false);
   const [update,setUpdate]=useState(false);
   useEffect(()=>{ const on=()=>setUpdate(true); window.addEventListener('drillplan-update',on); return()=>window.removeEventListener('drillplan-update',on); },[]);
@@ -183,6 +188,7 @@ function AppArea({s,plan,up,prog,setProg,log,setLog,place,barTest}:{s:State;plan
   const [prefs,setPrefsState]=useState<Prefs>(()=>loadPrefs(safeGet(PREFS_KEY)));
   const setPrefs=(p:Prefs)=>{ setPrefsState(p); safeSet(PREFS_KEY,JSON.stringify(p)); };
   const [gapMsg,setGapMsg]=useState(false);
+  const [testing,setTesting]=useState(false);
   const [msg,setMsg]=useState('');
   const [pendingImport,setPendingImport]=useState<{exportedAt:string;values:Record<string,string>}|null>(null);
   const fileRef=useRef<HTMLInputElement>(null);
@@ -221,7 +227,8 @@ function AppArea({s,plan,up,prog,setProg,log,setLog,place,barTest}:{s:State;plan
     <button role="switch" aria-checked={on} aria-label={label} disabled={disabled} className={'switch'+(on?' on':'')} onClick={flip}><i/></button></div>;
   const kicker=today?(cycle>1?_('today.weekC',{c:cycle,w:today.week,d:today.day}):_('today.week',{w:today.week,d:today.day})):'';
   return <>
-  {playing?<Player day={playing.day} log={log} dayKey={key(playing.day)} initial={playing.resume} paused={!!info} prog={prog} prefs={prefs} info={setInfo} save={saveSession} close={leave}/>:<main className="card app">
+  {testing?<FitTest log={log} bar={prog.pullupBar} prefs={prefs} close={()=>setTesting(false)} save={r=>{setLog({...log,tests:[...log.tests,r].slice(-MAX_TESTS)});setTesting(false);setTab('progress');}}/>
+  :playing?<Player day={playing.day} log={log} dayKey={key(playing.day)} initial={playing.resume} paused={!!info} prog={prog} prefs={prefs} info={setInfo} save={saveSession} close={leave}/>:<main className="card app">
     {tab==='today'&&(today?<>
       {resumable&&<div className="resume" role="region" aria-label={_('resume.h')}><b>{_('resume.h')}</b>
         <p className="muted">{_('resume.p',{title:dayTitle(today),pct:Math.round(Math.min(resumable.i,buildPhases(today).length)/Math.max(1,buildPhases(today).length)*100),time:dateTime(Date.parse(resumable.savedAt))})}</p>
@@ -245,7 +252,9 @@ function AppArea({s,plan,up,prog,setProg,log,setLog,place,barTest}:{s:State;plan
       <div className="progress" role="progressbar" aria-valuemin={0} aria-valuemax={plan.length} aria-valuenow={doneN}><div style={{width:`${Math.min(100,doneN/Math.max(1,plan.length)*100)}%`}}/></div>
       <div className="cal">{plan.map(d=><div key={key(d)} className={'cell'+(s.done[key(d)]?' done':'')+(d===base?' next':'')}><small>{_('cal.w')}{d.week}</small>{_('cal.d')}{d.day}</div>)}</div>
       {Object.entries(s.done).map(([k,t])=>{const m=/^w(\d+)d(\d+)$/.exec(k);return <div key={k} className="mini">✓ {m?_('sess.code',{w:m[1],d:m[2]}):k.toUpperCase()} — {dateTime(new Date(t).getTime())}</div>;})}
-      <History log={log} days={s.a.days??SCHEDULE_DEFAULTS.days}/></>}
+      <History log={log} days={s.a.days??SCHEDULE_DEFAULTS.days}/>
+      <Goals log={log} prog={prog} setGoals={g=>setLog({...log,goals:g})}/>
+      <TestHistory log={log} start={()=>setTesting(true)}/></>}
     {tab==='settings'&&<><h1>{_('set.h')}</h1>
       <h2>{_('set.theme')}</h2>
       <div className="tpick" role="radiogroup" aria-label={_('set.themeLabel')}>{([...THEMES,'system'] as ThemePref[]).map(t=><button key={t} role="radio" aria-checked={theme===t} className={theme===t?'on':''} onClick={()=>setTheme(t)}><span className={'sw'+(t==='system'?' sys':'')} aria-hidden="true">{t==='system'?<><i style={{background:SWATCH.white[0]}}/><i style={{background:SWATCH.dark[0]}}/></>:SWATCH[t].map((c,i)=><i key={i} style={{background:c}}/>)}</span><span>{_(('theme.'+t) as 'theme.white')}</span></button>)}</div>
