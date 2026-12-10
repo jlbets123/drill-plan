@@ -1,8 +1,8 @@
 /* Drill Plan service worker (generated at build time). Same-origin only; no third-party requests. */
 'use strict';
-const CORE = 'drillplan-core-f8a971617da6';
+const CORE = 'drillplan-core-997b37b44926';
 const MEDIA = 'drillplan-media-cfe717ea3557';
-const PRECACHE = ["assets/index-BXVR7oul.css","assets/index-I1DcPW8k.js","index.html","favicon.svg","favicon-32.png","apple-touch-icon.png","icon-192.png","icon-512.png","icon-maskable-512.png","manifest.webmanifest","logo-full.svg","logo-mark.svg","demos/hg_nordic-0.webp","demos/hg_nordic-1.webp","demos/hg_slide-0.webp","demos/hg_slide-1.webp","demos/pull_invstraight-0.webp","demos/pull_invstraight-1.webp","demos/push_onearm-0.webp","demos/push_onearm-1.webp","clips/8count.webp","clips/airsquat.webp","clips/bar_hang.webp","clips/bar_neg.webp","clips/bar_pullup.webp","clips/bar_scap.webp","clips/bar_top.webp","clips/bearcrawl.webp","clips/bendreach.webp","clips/bentleg.webp","clips/burpee.webp","clips/childpose.webp","clips/core_tap.webp","clips/firehydrant.webp","clips/flutter.webp","clips/fwdlunge.webp","clips/hg_bridge.webp","clips/hg_march.webp","clips/hg_slbridge.webp","clips/hg_sldl.webp","clips/highjumper.webp","clips/hrpu.webp","clips/ishoulder.webp","clips/jacks.webp","clips/lateralleg.webp","clips/lsetup.webp","clips/medialleg.webp","clips/mountainclimber.webp","clips/overhead.webp","clips/plank.webp","clips/powerjump.webp","clips/pronerow.webp","clips/pull_invbent.webp","clips/push_archer.webp","clips/push_close.webp","clips/push_decline.webp","clips/push_incline.webp","clips/push_wall.webp","clips/pushup.webp","clips/rearlunge.webp","clips/rower.webp","clips/singlelegpush.webp","clips/situp.webp","clips/sq_apistol.webp","clips/sq_box.webp","clips/sq_bulgarian.webp","clips/sq_shrimp.webp","clips/sq_split.webp","clips/squatbender.webp","clips/squatthrust.webp","clips/swimmer.webp","clips/tpushup.webp","clips/tshoulder.webp","clips/turnjump.webp","clips/vup.webp","clips/windmill.webp","clips/yshoulder.webp"];
+const PRECACHE = ["assets/index-BMyHdAPS.js","assets/index-TjiWt08T.css","index.html","favicon.svg","favicon-32.png","apple-touch-icon.png","icon-192.png","icon-512.png","icon-maskable-512.png","manifest.webmanifest","logo-full.svg","logo-mark.svg","demos/hg_nordic-0.webp","demos/hg_nordic-1.webp","demos/hg_slide-0.webp","demos/hg_slide-1.webp","demos/pull_invstraight-0.webp","demos/pull_invstraight-1.webp","demos/push_onearm-0.webp","demos/push_onearm-1.webp","clips/8count.webp","clips/airsquat.webp","clips/bar_hang.webp","clips/bar_neg.webp","clips/bar_pullup.webp","clips/bar_scap.webp","clips/bar_top.webp","clips/bearcrawl.webp","clips/bendreach.webp","clips/bentleg.webp","clips/burpee.webp","clips/childpose.webp","clips/core_tap.webp","clips/firehydrant.webp","clips/flutter.webp","clips/fwdlunge.webp","clips/hg_bridge.webp","clips/hg_march.webp","clips/hg_slbridge.webp","clips/hg_sldl.webp","clips/highjumper.webp","clips/hrpu.webp","clips/ishoulder.webp","clips/jacks.webp","clips/lateralleg.webp","clips/lsetup.webp","clips/medialleg.webp","clips/mountainclimber.webp","clips/overhead.webp","clips/plank.webp","clips/powerjump.webp","clips/pronerow.webp","clips/pull_invbent.webp","clips/push_archer.webp","clips/push_close.webp","clips/push_decline.webp","clips/push_incline.webp","clips/push_wall.webp","clips/pushup.webp","clips/rearlunge.webp","clips/rower.webp","clips/singlelegpush.webp","clips/situp.webp","clips/sq_apistol.webp","clips/sq_box.webp","clips/sq_bulgarian.webp","clips/sq_shrimp.webp","clips/sq_split.webp","clips/squatbender.webp","clips/squatthrust.webp","clips/swimmer.webp","clips/tpushup.webp","clips/tshoulder.webp","clips/turnjump.webp","clips/vup.webp","clips/windmill.webp","clips/yshoulder.webp"];
 const SCOPE = new URL(self.registration.scope);
 const INDEX = new URL('index.html', SCOPE).href;
 
@@ -39,7 +39,12 @@ function media(e, url) {
   return caches.open(MEDIA).then((cache) => cache.match(key).then((hit) => {
     const range = e.request.headers.get('range');
     if (hit) return range ? ranged(hit, range) : hit;
-    // Not cached yet: answer from the network and store the whole file in the background for next time.
+    // Not cached, whole file asked for (e.g. "Download all demos"): one download, kept for offline use.
+    if (!range) return fetch(key, { credentials: 'same-origin' }).then((r) => {
+      if (r.ok && r.status === 200 && r.type === 'basic') { const copy = r.clone(); e.waitUntil(cache.put(key, copy).catch(() => undefined)); }
+      return r;
+    });
+    // Not cached yet, ranged (video playback): answer from the network and store the whole file in the background for next time.
     e.waitUntil(fetch(key, { credentials: 'same-origin' })
       .then((r) => (r.ok && r.status === 200 && r.type === 'basic' ? cache.put(key, r) : undefined))
       .catch(() => undefined));
@@ -53,8 +58,9 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   if (url.origin !== SCOPE.origin || !url.pathname.startsWith(SCOPE.pathname)) return; // never touch other origins
   if (req.mode === 'navigate') {
-    // Network first so a new deploy shows up right away; the cached app shell when offline.
-    e.respondWith(fetch(req).then((r) => {
+    // Network first, revalidating past the HTTP cache (GitHub Pages sends max-age=600), so a new deploy shows up right away;
+    // the cached app shell when offline.
+    e.respondWith(fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then((r) => {
       if (r.ok && !r.redirected && r.type === 'basic') { const copy = r.clone(); e.waitUntil(caches.open(CORE).then((c) => c.put(INDEX, copy))); }
       return r;
     }).catch(() => caches.match(INDEX).then((r) => r || Response.error())));
