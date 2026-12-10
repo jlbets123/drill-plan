@@ -8,7 +8,7 @@ import { LadderId, stepsOf } from './ladders';
 import { LadderList, Placement, ProgSettings } from './Prog';
 import { Ex, LIB } from './data';
 import { Demo } from './Demo';
-import { SWATCH, THEMES, ThemePref, useTheme } from './theme';
+import { PREFS, useTheme } from './theme';
 import { Key, LANGS, Lang } from './i18n';
 import { useI18n } from './useI18n';
 import { LogoFull, LogoLockup } from './Logo';
@@ -183,7 +183,7 @@ function AppArea({s,plan,up,prog,setProg,log,setLog,place,barTest}:{s:State;plan
   const [info,setInfo]=useState<Ex|null>(null);
   const [theme,setTheme]=useTheme();
   const [ask,setAsk]=useState<null|'progress'|'all'|'discard'>(null);
-  const {t:_,tn,lang,setLang,ex:exT,cat,dayTitle,dateTime,date}=useI18n();
+  const {t:_,tn,lang,setLang,ex:exT,cat,dayTitle,dateTime,date,ladderName}=useI18n();
   const [playing,setPlaying]=useState<{day:Day;resume:Session|null}|null>(null);
   const [session,setSession]=useState<Session|null>(()=>loadSession(safeGet(SESSION_KEY)));
   const [prefs,setPrefsState]=useState<Prefs>(()=>loadPrefs(safeGet(PREFS_KEY)));
@@ -242,7 +242,7 @@ function AppArea({s,plan,up,prog,setProg,log,setLog,place,barTest}:{s:State;plan
         <div className="row2"><button className="ghost" onClick={()=>{setProg(dropBack(prog,s.a.goal));setGapMsg(true);}}>{_('gap.drop')}</button><button className="ghost" onClick={()=>setProg({...prog,gapAck:new Date().toISOString()})}>{_('gap.keep')}</button></div></div>}
       {gapMsg&&<p className="note" role="status">{_('gap.dropped')}</p>}
       {!resumable&&<button className="cta" onClick={()=>start(null)}>{_('today.start')}</button>}
-      <ol className="list">{today.items.map((i,n)=><li key={n}><button className="rowbtn" onClick={()=>setInfo(i.ex)} aria-label={_('show.demo',{name:exT(i.ex).name})}><span className={'pill '+i.ex.cat}>{cat(i.ex.cat)}</span><b>{exT(i.ex).name}</b><span className="muted">{i.sets}× {i.reps?(i.perSide?_('item.repsSide',{n:i.reps}):_('item.reps',{n:i.reps})):_('item.secs',{n:i.secs??0})} ›</span></button></li>)}</ol>
+      <ol className="list">{today.items.map((i,n)=><li key={n}><button className="rowbtn drill" onClick={()=>setInfo(i.ex)} aria-label={_('show.demo',{name:exT(i.ex).name})}><span className="t"><b>{exT(i.ex).name}</b><small className="muted">{cat(i.ex.cat)}{i.ladder?` · ${ladderName(i.ladder)}`:''}</small></span><span className="muted rx">{i.sets}× {i.reps?(i.perSide?_('item.repsSide',{n:i.reps}):_('item.reps',{n:i.reps})):_('item.secs',{n:i.secs??0})}</span></button></li>)}</ol>
       <p className="tiny muted">{_('today.tap')}</p>
     </>:<><h1>{_('today.done.h')}</h1><p>{_('today.done.p',{n:plan.length})}</p>
       <button className="cta" onClick={()=>up({done:{},cycle:cycle+1})}>{_('today.nextCycle',{c:cycle+1})}</button></>)}
@@ -258,7 +258,8 @@ function AppArea({s,plan,up,prog,setProg,log,setLog,place,barTest}:{s:State;plan
       <TestHistory log={log} start={()=>setTesting(true)}/></>}
     {tab==='settings'&&<><h1>{_('set.h')}</h1>
       <h2>{_('set.theme')}</h2>
-      <div className="tpick" role="radiogroup" aria-label={_('set.themeLabel')}>{([...THEMES,'system'] as ThemePref[]).map(t=><button key={t} role="radio" aria-checked={theme===t} className={theme===t?'on':''} onClick={()=>setTheme(t)}><span className={'sw'+(t==='system'?' sys':'')} aria-hidden="true">{t==='system'?<><i style={{background:SWATCH.white[0]}}/><i style={{background:SWATCH.dark[0]}}/></>:SWATCH[t].map((c,i)=><i key={i} style={{background:c}}/>)}</span><span>{_(('theme.'+t) as 'theme.white')}</span></button>)}</div>
+      <div className="tpick" role="radiogroup" aria-label={_('set.themeLabel')}>{PREFS.map(t=><button key={t} role="radio" aria-checked={theme===t} className={theme===t?'on':''} onClick={()=>setTheme(t)}>{_(`theme.${t}` as Key)}</button>)}</div>
+      <p className="tiny muted left">{_('theme.autoNote')}</p>
       <h2>{_('set.lang')}</h2>
       <div className="themes langsw" role="radiogroup" aria-label={_('set.langLabel')}>{(LANGS as Lang[]).map(l=><button key={l} role="radio" aria-checked={lang===l} lang={l} className={lang===l?'on':''} onClick={()=>setLang(l)}>{l==='en'?'English':'Español'}</button>)}</div>
       <h2>{_('set.cues')}</h2>
@@ -279,7 +280,7 @@ function AppArea({s,plan,up,prog,setProg,log,setLog,place,barTest}:{s:State;plan
       {msg&&<p className="note" role="status">{msg}</p>}
       <OfflineDemos/>
       <div className="about"><b>{_('about.h')}</b><br/>{_('about.intro')}<br/><br/>{_('about.videos')}<ul className="srcs">{Object.values(ARMY_SOURCES).map(s => <li key={s.url}>{s.org}: <a href={s.url} target="_blank" rel="noopener noreferrer">{s.title}</a> ({s.channel})</li>)}</ul>{_('about.credits')} {_('about.safety')}</div></>}
-    <nav>{(['today','library','progress','settings'] as const).map(t=><button key={t} className={tab===t?'on':''} onClick={()=>setTab(t)}>{_(('nav.'+t) as Key)}</button>)}</nav>
+    <nav>{(['today','library','progress','settings'] as const).map(t=><button key={t} className={tab===t?'on':''} aria-current={tab===t?'page':undefined} onClick={()=>setTab(t)}><NavIcon k={t}/><span>{_(('nav.'+t) as Key)}</span></button>)}</nav>
   </main>}
   {info&&<Details ex={info} close={()=>setInfo(null)} back={playing?'back.workout':tab==='library'?'back.library':'back.plan'}/>}
   {ask&&<Confirm title={_('confirm.title')} body={_(ask==='all'?'reset.all.body':ask==='discard'?'discard.body':'reset.progress.body')} okLabel={ask==='discard'?_('discard.ok'):undefined} onCancel={()=>setAsk(null)} onConfirm={()=>{
@@ -311,6 +312,12 @@ function History({log,days}:{log:Log;days:number}){
       :<p className="muted">{_('pb.none')}</p>}
   </section>;
 }
+
+/** Thin progress ring: --p is the filled share (0–1), drawn by CSS (see .ring in index.css). */
+const ringP=(v:number,of:number)=>({'--p':String(Math.max(0,Math.min(1,of>0?v/of:0)))}) as React.CSSProperties;
+
+const NAV_ICONS:Record<string,string>={today:'M5 3v18M5 4h12l-2 4 2 4H5',library:'M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z',progress:'M4 20V10M10 20V4M16 20v-8M22 20H2',settings:'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2'};
+function NavIcon({k}:{k:string}){ return <svg className="navicon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d={NAV_ICONS[k]}/></svg>; }
 
 const RATES:[Rating,Key,Key][]=[['easy','rate.easy','rate.easyD'],['right','rate.right','rate.rightD'],['hard','rate.hard','rate.hardD']];
 
@@ -381,11 +388,15 @@ function Player({day,log,dayKey,initial,paused,close,info,prog,prefs,save}:{day:
   },[now,running]); // eslint-disable-line react-hooks/exhaustive-deps
   if(!ph){
     const rows=day.items.filter(it=>it.ladder&&logged(res[it.ladder]).length);
-    return <main className="card center"><h1>{_('fin.h')}</h1><p>{_('fin.sub',{title:dayTitle(day),w:day.week,d:day.day})}</p>
-      {rows.length>0&&<div className="summary">{rows.map(it=>{const l=it.ladder!; const r=res[l]!; const steps=stepsOf(l,prog.advancedHinge); const lp=prog.ladders[l]; const nxt=lp&&steps[lp.stepIndex+1];
-        return <div key={l} className="mini"><b>{ladderName(l)}: {exT(it.ex).name}</b><span className="muted"> {logged(r).join(' / ')}{it.secs?' s':''} · {_(RATES.find(x=>x[0]===r.rating)?.[1]??'rate.right')}</span>
-          {beats(log,it.ex.id,Math.max(0,...logged(r)))&&<span className="pbnew"> 🏅 {_('pb.new')}</span>}
-          {r.rating==='easy'&&nxt&&!day.deload&&<label className="mvup"><input type="checkbox" checked={mv.includes(l)} onChange={e=>setMv(e.target.checked?[...mv,l]:mv.filter(x=>x!==l))}/> <span>{_('fin.move',{name:'\u0000'}).split('\u0000').flatMap((part,n)=>n?[<b key="b">{stepT(nxt).name}</b>,part]:[part])}</span></label>}</div>;})}</div>}
+    const sets=rows.reduce((n,it)=>n+logged(res[it.ladder!]).length,0);
+    const reps=rows.filter(it=>!it.secs).reduce((n,it)=>n+logged(res[it.ladder!]).reduce((a,b)=>a+b,0),0);
+    const pbN=rows.filter(it=>beats(log,it.ex.id,Math.max(0,...logged(res[it.ladder!])))).length;
+    return <main className="card center fin"><div className="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.6 4.5L19 7.5"/></svg></div><h1>{_('fin.h')}</h1><p className="muted">{_('fin.sub',{title:dayTitle(day),w:day.week,d:day.day})}</p>
+      <dl className="statlist"><div><dt>{_('fin.drills')}</dt><dd>{day.items.length}</dd></div>
+        {rows.length>0&&<><div><dt>{_('fin.sets')}</dt><dd>{sets}</dd></div>{reps>0&&<div><dt>{_('fin.reps')}</dt><dd>{reps}</dd></div>}<div><dt>{_('fin.pbs')}</dt><dd>{pbN}</dd></div></>}</dl>
+      {rows.length>0&&<><h2 className="lh">{_('fin.ladders')}</h2><div className="summary">{rows.map(it=>{const l=it.ladder!; const r=res[l]!; const steps=stepsOf(l,prog.advancedHinge); const lp=prog.ladders[l]; const nxt=lp&&steps[lp.stepIndex+1];
+        return <div key={l} className="mini"><div className="srow"><span className="t"><b>{exT(it.ex).name}</b><small className="muted">{ladderName(l)} · {_(RATES.find(x=>x[0]===r.rating)?.[1]??'rate.right')}</small>{beats(log,it.ex.id,Math.max(0,...logged(r)))&&<span className="pbnew">{_('pb.new')}</span>}</span><span className="sv"><b>{logged(r).join(' / ')}{it.secs?' s':''}</b></span></div>
+          {r.rating==='easy'&&nxt&&!day.deload&&<label className="mvup"><input type="checkbox" checked={mv.includes(l)} onChange={e=>setMv(e.target.checked?[...mv,l]:mv.filter(x=>x!==l))}/> <span>{_('fin.move',{name:'\u0000'}).split('\u0000').flatMap((part,n)=>n?[<b key="b">{stepT(nxt).name}</b>,part]:[part])}</span></label>}</div>;})}</div></>}
       <button className="cta" onClick={()=>close(true,toResults(res),mv)}>{_('fin.log')}</button></main>;
   }
   const ex=ph.item.ex; const exTx=exT(ex); const nextEx=phases.slice(i+1).find(p=>p.kind==='work');
@@ -410,16 +421,16 @@ function Player({day,log,dayKey,initial,paused,close,info,prog,prefs,save}:{day:
     {(()=>{const shown=ph.kind==='rest'?nextEx?.item.ex:ex; return shown&&<><Demo key={shown.id} id={shown.id} name={exT(shown).name}/>{ph.kind==='rest'&&<p className="demo-label">{_('pl.upnext',{name:exT(shown).name})}</p>}</>;})()}
     {isReps?<><div className="replog" aria-label={_('pl.repsDone')}>
       <button className="ghost" aria-label={_('pl.less')} onClick={()=>bump(-1)}>−</button>
-      <div className={'ring'+(draft==null?' empty':'')} aria-live="polite"><b>{draft??'–'}</b><small>{_('pl.repsTarget',{u:_(ph.item.perSide?'pl.repsSide':'pl.reps'),n:target})}</small>{draft==null&&<small className="hint">{_('pl.notLogged')}</small>}</div>
+      <div key={i} className={'ring'+(draft==null?' empty':'')} style={ringP(draft??0,target)} aria-live="polite"><b>{draft??'–'}</b><small>{_('pl.repsTarget',{u:_(ph.item.perSide?'pl.repsSide':'pl.reps'),n:target})}</small>{draft==null&&<small className="hint">{_('pl.notLogged')}</small>}</div>
       <button className="ghost" aria-label={_('pl.more')} onClick={()=>bump(1)}>+</button></div>
       <div className="logtools"><button className="chip" aria-label={_('pl.didTargetAria',{n:target})} onClick={()=>setDraft(target)}>{_('pl.didTarget',{n:target})}</button><button className="link" onClick={()=>finishSet(null)}>{_('pl.skipSet')}</button></div></>
     :isHold?<><div className="replog" aria-label={_('pl.secsDone')}>
       <button className="ghost" aria-label={_('pl.lessSec')} disabled={holding} onClick={()=>bump(-1)}>−</button>
-      <div className={'ring'+(holding?' live':shownHold==null?' empty':'')} aria-live="off"><b>{shownHold??'–'}</b><small>{_('pl.holdTarget',{n:target})}</small>{!holding&&draft==null&&<small className="hint">{_('pl.notLogged')}</small>}</div>
+      <div key={i} className={'ring'+(holding?' live':shownHold==null?' empty':'')} style={ringP(shownHold??0,target)} aria-live="off"><b>{shownHold??'–'}</b><small>{_('pl.holdTarget',{n:target})}</small>{!holding&&draft==null&&<small className="hint">{_('pl.notLogged')}</small>}</div>
       <button className="ghost" aria-label={_('pl.moreSec')} disabled={holding} onClick={()=>bump(1)}>+</button></div>
       <div className="logtools"><button className="chip" onClick={()=>{ if(holding){ setDraft(secsUp(clock)); setHolding(false); setClock(clockZero()); } else { unlockAudio(); setClock(clockZero()); setDraft(null); setHolding(true); } }}>{holding?_('pl.holdStop'):draft!=null?_('pl.holdAgain'):_('pl.holdStart')}</button><button className="link" onClick={()=>finishSet(null)}>{_('pl.skipSet')}</button></div>
       {holding&&upS>=target&&<p className="note" role="status">{_('pl.holdHit')}</p>}</>
-    :<div className="ring">{ph.kind==='work'&&ph.item.reps?<><b>{ph.item.reps}</b><small>{_('pl.reps')}</small></>:<><b>{left}</b><small>{_('pl.sec')}</small></>}</div>}
+    :<div key={i} className={'ring'+(dur>0?' live':'')} style={ringP(left,dur)}>{ph.kind==='work'&&ph.item.reps?<><b>{ph.item.reps}</b><small>{_('pl.reps')}</small></>:<><b>{left}</b><small>{_('pl.sec')}</small></>}</div>}
     {note&&<p className="note" role="status">{note}</p>}
     {ph.kind==='work'&&<p className="how">{exTx.how}</p>}
     {ph.kind==='rest'&&nextEx&&<p className="muted">{_('pl.next')} <b>{exT(nextEx.item.ex).name}</b></p>}

@@ -81,7 +81,7 @@ for (const lang of ['en', 'es']) {
   // --- theme-color follows theme; update toast; tap targets
   await nav(3); await p.waitForTimeout(100);
   await p.locator('.tpick button').nth(2).click(); await p.waitForTimeout(100);
-  ok(`${lang}: theme-color meta follows theme`, await p.evaluate(() => document.querySelector('meta[name="theme-color"]').content) === '#151a12');
+  ok(`${lang}: theme-color meta follows theme`, await p.evaluate(() => document.querySelector('meta[name="theme-color"]').content) === '#0c0d0b');
   await p.locator('.tpick button').nth(0).click();
   const small = await p.evaluate(() => [...document.querySelectorAll('main button, main a, main summary, nav button, [role=switch]')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && (r.height < 43.5 || r.width < 24); }).map(e => (e.className || e.tagName) + ':' + (e.textContent || '').trim().slice(0, 20) + ':' + Math.round(e.getBoundingClientRect().height)));
   ok(`${lang}: settings tap targets >= 44 px`, small.length === 0, small.join(' | '));

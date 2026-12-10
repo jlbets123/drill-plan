@@ -1,37 +1,41 @@
 import { useEffect, useState } from 'react';
 
-export type ThemeName = 'white' | 'slate' | 'dark' | 'sand';
-export type ThemePref = ThemeName | 'system';
-export const THEMES: ThemeName[] = ['white', 'slate', 'dark', 'sand'];
+/** Two looks: Light (M1) and Dark (M2). "Auto" follows the phone (prefers-color-scheme) and is the default. */
+export type ThemeName = 'light' | 'dark';
+export type ThemePref = ThemeName | 'auto';
+export const THEMES: ThemeName[] = ['light', 'dark'];
+export const PREFS: ThemePref[] = ['auto', 'light', 'dark'];
 export const THEME_KEY = 'drillplan.theme'; // separate from the progress key `drillplan.v2`, which is never touched here
 // Browser bar / html background per theme (keep in sync with --bg in index.css)
-export const THEME_BG: Record<ThemeName, string> = { white: '#ffffff', slate: '#e8edf3', dark: '#151a12', sand: '#f5f3e9' };
-// Swatches for the picker: [background, surface, accent]
-export const SWATCH: Record<ThemeName, [string, string, string]> = {
-  white: ['#ffffff', '#f2f3f1', '#4b6a24'], slate: ['#e8edf3', '#ffffff', '#2c5282'],
-  dark: ['#151a12', '#222a1b', '#c7d36f'], sand: ['#f5f3e9', '#ffffff', '#53692b'],
-};
+export const THEME_BG: Record<ThemeName, string> = { light: '#fafaf8', dark: '#0c0d0b' };
 
-/** Map any stored value (incl. the old 'light') to a current preference. */
+/**
+ * Map any stored value to a current preference.
+ * Old themes: 'white', 'sand' (beige), 'slate' (light blue-grey) and the original 'light' -> 'light'; 'dark' -> 'dark';
+ * 'system' -> 'auto'; nothing stored or anything unknown -> 'auto'.
+ */
 export function migratePref(v: string | null): ThemePref {
-  if (v === 'light') return 'white';
-  if (v === 'system' || (THEMES as string[]).includes(v ?? '')) return v as ThemePref;
-  return 'white'; // clean white by default
+  switch (v) {
+    case 'light': case 'white': case 'sand': case 'beige': case 'slate': return 'light';
+    case 'dark': return 'dark';
+    case 'auto': case 'system': return 'auto';
+    default: return 'auto';
+  }
 }
 export function readPref(): ThemePref {
   try {
     const raw = localStorage.getItem(THEME_KEY), p = migratePref(raw);
     if (raw !== null && raw !== p) localStorage.setItem(THEME_KEY, p);
     return p;
-  } catch { return 'white'; }
+  } catch { return 'auto'; }
 }
 const systemDark = () => typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches;
-export const resolve = (p: ThemePref): ThemeName => (p === 'system' ? (systemDark() ? 'dark' : 'white') : p);
+export const resolve = (p: ThemePref, dark = systemDark()): ThemeName => (p === 'auto' ? (dark ? 'dark' : 'light') : p);
 
 export function applyTheme(p: ThemePref) {
   const t = resolve(p), root = document.documentElement;
   root.dataset.theme = t;
-  root.style.colorScheme = t === 'dark' ? 'dark' : 'light';
+  root.style.colorScheme = t;
   root.style.background = THEME_BG[t];
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_BG[t]);
 }
@@ -40,8 +44,8 @@ export function useTheme(): [ThemePref, (p: ThemePref) => void] {
   const [pref, setPref] = useState<ThemePref>(readPref);
   useEffect(() => {
     applyTheme(pref);
-    if (pref !== 'system' || typeof matchMedia !== 'function') return;
-    const mq = matchMedia('(prefers-color-scheme: dark)'), on = () => applyTheme('system');
+    if (pref !== 'auto' || typeof matchMedia !== 'function') return;
+    const mq = matchMedia('(prefers-color-scheme: dark)'), on = () => applyTheme('auto');
     mq.addEventListener('change', on);
     return () => mq.removeEventListener('change', on);
   }, [pref]);

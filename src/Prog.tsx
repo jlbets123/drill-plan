@@ -106,7 +106,7 @@ export function Placement({ prog, level, goal, done, cancel, onlyBar = false }: 
     <h1>{t('pl.recover')}</h1>
     <Demo key={tests[k].demo} id={tests[k].demo} name={pt(tests[k], 'name')} />
     <p className="demo-label">{t('pl.upnext', { name: pt(tests[k], 'name') })}</p>
-    <div className="ring"><b>{mmss(left)}</b><small>{t('pt.restLabel')}</small></div>
+    <div className="ring live" style={{ '--p': String(left / REST_SECS) } as React.CSSProperties}><b>{mmss(left)}</b><small>{t('pt.restLabel')}</small></div>
     <p className="muted">{t('pt.restNote')}</p>
     <button className="cta" onClick={() => { rest.stop(); openTest(k); }}>{left === 0 ? t('pt.startNext') : t('pt.skipRest')}</button>
   </main>; }

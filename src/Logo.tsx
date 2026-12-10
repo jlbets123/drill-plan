@@ -20,12 +20,17 @@ export function Wordmark({ height = 14 }: { height?: number }) {
   return <svg className="lg-word" viewBox={WORDMARK_VIEWBOX} height={height} width={Math.round(height * w / h * 10) / 10} aria-hidden="true" focusable="false"><path d={WORDMARK_PATH} /></svg>;
 }
 
-/** Header lockup: mark + wordmark. The accessible name is plain text so screen readers say "Drill Plan". */
-export function LogoLockup() {
-  return <span className="logo" role="img" aria-label="Drill Plan"><LogoMark height={28} /><Wordmark height={13} /></span>;
+/** Spartan helmet on its own (no laurel), in the accent colour: the small brand mark of the minimal design. */
+export function HelmetMark({ size = 22 }: { size?: number }) {
+  return <svg className="helmet" viewBox="-12 -26 196 226" height={size} width={Math.round(size * 196 / 226 * 10) / 10} aria-hidden="true" focusable="false"><path fillRule="evenodd" d={COMPACT_HELMET} /></svg>;
 }
 
-/** Large stacked logo for the welcome screen. */
+/** Header lockup: small helmet + "Drill Plan" in the UI font. */
+export function LogoLockup() {
+  return <span className="logo"><HelmetMark size={22} /><span className="logo-name">Drill Plan</span></span>;
+}
+
+/** Welcome screen: a slightly bigger helmet and the name. */
 export function LogoFull() {
-  return <div className="logo-full" role="img" aria-label="Drill Plan"><LogoMark height={132} detail /><Wordmark height={20} /></div>;
+  return <div className="logo-full"><HelmetMark size={56} /><span className="logo-name">Drill Plan</span></div>;
 }

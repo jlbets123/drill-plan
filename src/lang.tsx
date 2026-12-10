@@ -17,7 +17,7 @@ export function LangProvider({ children }: { children: ReactNode }) {
       dayTitle: d => d.ladders ? t('title.prog', { ladders: d.ladders.map(l => t(`ladder.${l}` as Key)).join(' · ') }) : TITLE_KEYS[d.title] ? t(TITLE_KEYS[d.title]) : d.title,
       date: (ms, o) => new Date(ms).toLocaleDateString(locale, o), dateTime: ms => new Date(ms).toLocaleString(locale),
       num: (n, digits = 0) => n.toLocaleString(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits }),
-      upper: s => s.toLocaleUpperCase(lang),
+      upper: s => s, // minimal design: kickers are sentence case now (kept as a hook so callers stay unchanged)
     };
   }, [lang, setLang]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
