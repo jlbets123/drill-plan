@@ -55,6 +55,17 @@ export function convertUnits(a: Answers, units: Units): Answers {
     target: conv(a.target, m ? n => n * 0.4536 : n => n / 0.4536) };
 }
 
+/** What the user typed before a unit switch, so switching back restores it exactly instead of drifting (165 lb -> 74.8 kg -> 164.9 lb). */
+export interface UnitMemo { from: Units; vals: Record<MeasKey, number | null>; shown: Record<MeasKey, number | null> }
+const pickM = (a: Answers): Record<MeasKey, number | null> => ({ height: a.height, weight: a.weight, target: a.target });
+export function toggleUnits(a: Answers, units: Units, memo: UnitMemo | null): { a: Answers; memo: UnitMemo | null } {
+  if (units === a.units) return { a, memo };
+  const cur = pickM(a);
+  if (memo && memo.from === units && MEAS_KEYS.every(k => Object.is(memo.shown[k], cur[k]))) return { a: { ...a, units, ...memo.vals }, memo: { from: a.units, vals: cur, shown: memo.vals } };
+  const c = convertUnits(a, units);
+  return { a: c, memo: { from: a.units, vals: cur, shown: pickM(c) } };
+}
+
 /** Saved answers edited after an upgrade may hold 0 or junk from cleared number inputs: treat those as empty. */
 export function sanitizeMeasures(a: Answers): Answers {
   // Out-of-range numbers (e.g. 1e308 from a hand-edited backup) are dropped as if left blank.

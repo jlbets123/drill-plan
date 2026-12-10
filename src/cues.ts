@@ -16,8 +16,8 @@ export function unlockAudio(): void {
   } catch { /* audio unavailable */ }
 }
 
-export type Beep = 'tick' | 'end' | 'target';
-const TONES: Record<Beep, [freq: number, secs: number, gap?: number]> = { tick: [660, 0.11], end: [880, 0.42], target: [990, 0.16, 0.2] };
+export type Beep = 'tick' | 'end' | 'target' | 'rep';
+const TONES: Record<Beep, [freq: number, secs: number, gap?: number]> = { tick: [660, 0.11], end: [880, 0.42], target: [990, 0.16, 0.2], rep: [820, 0.05] };
 
 export function beep(kind: Beep): void {
   try {
@@ -55,5 +55,5 @@ export function loadPrefs(raw: string | null): Prefs { try { return sanitizePref
 /** One cue: a beep and/or a vibration depending on the preferences. */
 export function cue(p: Prefs, kind: Beep): void {
   if (p.sound) beep(kind);
-  if (p.vibrate) buzz(kind === 'tick' ? 60 : kind === 'target' ? [80, 80, 80] : 300);
+  if (p.vibrate) buzz(kind === 'tick' ? 60 : kind === 'rep' ? 25 : kind === 'target' ? [80, 80, 80] : 300);
 }

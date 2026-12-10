@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { creditOrg, creditTitle } from './content';
 import { ARMY_SOURCES, PHOTO_DEMOS, SVG_DEMOS, VIDEO_DEMOS } from './demos';
 import { DemoDef, G, VB, pathsOf, sampleLoop } from './rig';
 import { STEP_BY_ID } from './ladders';
@@ -61,7 +62,7 @@ const url2 = (f: string) => `${import.meta.env.BASE_URL}${f}`;
 
 /** Looping demo for one drill. `thumb` renders a small static frame (no controls, no animation). */
 export function Demo({ id: askId, name, thumb }: { id: string; name: string; thumb?: boolean }) {
-  const { t, nameOf } = useI18n();
+  const { t, nameOf, lang } = useI18n();
   const [play, setPlay] = useState(() => !reduced());
   // Ladder steps point at their own clip/photo, or at a related base drill (approx).
   const step = STEP_BY_ID[askId]; const id = step ? step.demo : askId;
@@ -86,7 +87,7 @@ export function Demo({ id: askId, name, thumb }: { id: string; name: string; thu
     {!thumb && <div className="democap">
       {photo && <span className="credit">{t('demo.photos')}</span>}
       {!video && !photo && <span className="credit">{t('demo.drawing')}</span>}
-      {video && <span className="credit">{ARMY_SOURCES[video].org.split(',')[0]}: {ARMY_SOURCES[video].title.replace(/ \(Marine Corps Force Fitness\)/,'').replace(/ \(.*$/,'')}</span>}
+      {video && <span className="credit">{t('demo.src', { org: creditOrg(ARMY_SOURCES[video].org, lang), title: creditTitle(ARMY_SOURCES[video].title) })}</span>}
       <button className="playbtn" onClick={toggle} aria-label={aria}>{label}</button>
     </div>}
   </div>;

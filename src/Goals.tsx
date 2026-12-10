@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Key } from './i18n';
 import { useI18n } from './useI18n';
+import { fmtSecs } from './fitcount';
+import { radioKeys, radioTab } from './radio';
 import { STEP_BY_ID, stepsOf } from './ladders';
 import { ProgState } from './progression';
 import { EVENTS, Log, SKILLS, SKILL_IDS, SkillGoal, SkillId, isDay, recordsOf, skillReached, stepsToSkill } from './log';
@@ -30,7 +32,7 @@ export function Goals({ log, prog, setGoals }: { log: Log; prog: ProgState; setG
           {g.due && !done ? <> · <span className={late ? 'late' : ''}>{t(late ? 'goal.late' : 'goal.by', { d: fmt(g.due) })}</span></> : null}</small>
       </div>; })}</div> : <p className="muted">{t('goal.none')}</p>}
     {free.length > 0 && <div className="goaladd">
-      <div className="chips" role="radiogroup" aria-label={t('goal.pick')}>{free.map(s => <button key={s} role="radio" aria-checked={pick === s} className={'chip' + (pick === s ? ' on' : '')} onClick={() => setPick(s)}>{t(`skill.${s}` as Key)}</button>)}</div>
+      <div className="chips" role="radiogroup" aria-label={t('goal.pick')} onKeyDown={radioKeys}>{free.map((s, i) => <button key={s} role="radio" tabIndex={radioTab(pick === s, i, pick !== null)} aria-checked={pick === s} className={'chip' + (pick === s ? ' on' : '')} onClick={() => setPick(s)}>{t(`skill.${s}` as Key)}</button>)}</div>
       <label className="duefield" htmlFor="goal-due">{t('goal.due')}<input id="goal-due" type="date" min={today()} value={due} onChange={e => setDue(e.target.value)} /></label>
       <button className="ghost" disabled={!pick} onClick={() => { if (!pick) return; setGoals([...log.goals, { skill: pick, created: new Date().toISOString(), ...(isDay(due) ? { due } : {}) }]); setPick(null); setDue(''); }}>{t('goal.add')}</button>
     </div>}
@@ -44,9 +46,9 @@ export function TestHistory({ log, start }: { log: Log; start: () => void }) {
   return <section aria-labelledby="ft-h"><h2 id="ft-h">{t('ft.h')}</h2>
     <p className="tiny muted left">{t('ft.p')}</p>
     {EVENTS.map(e => { const r = recordsOf(log, e.id); if (!r.n) return null; const xs = recs.filter(x => x.ev[e.id] != null).slice(-8);
-      const vals = xs.map(x => x.ev[e.id]!); const lo = Math.min(...vals), hi = Math.max(...vals); const u = e.unit === 'secs' ? ' s' : '';
+      const vals = xs.map(x => x.ev[e.id]!); const lo = Math.min(...vals), hi = Math.max(...vals);
       const pts = vals.map((v, i) => `${vals.length === 1 ? 50 : 4 + (i * 92) / (vals.length - 1)},${hi === lo ? 14 : 24 - ((v - lo) / (hi - lo)) * 20}`).join(' ');
-      return <div key={e.id} className="ftrow"><span className="t"><b>{t(`ft.${e.id}.name` as Key)}</b><small className="muted">{t('ft.lastBest', { l: r.last!, b: r.best!, u })} · {date(Date.parse(xs[xs.length - 1].date), { day: 'numeric', month: 'short' })}</small></span>
+      return <div key={e.id} className="ftrow"><span className="t"><b>{t(`ft.${e.id}.name` as Key)}</b><small className="muted">{t('ft.lastBest', { l: e.unit === 'secs' ? fmtSecs(r.last!) : r.last!, b: e.unit === 'secs' ? fmtSecs(r.best!) : r.best!, u: '' })} · {date(Date.parse(xs[xs.length - 1].date), { day: 'numeric', month: 'short' })}</small></span>
         <svg viewBox="0 0 100 28" className="spark" role="img" aria-label={t('ft.trendAria', { list: vals.join(', ') })}><polyline points={pts} fill="none" className="chart-line" strokeWidth="2" />{vals.length === 1 && <circle cx="50" cy="14" r="2.5" className="chart-end" />}</svg></div>; })}
     {!recs.length && <p className="muted">{t(log.tests.length ? 'ft.onlyPractice' : 'ft.none')}</p>}
     <button className="ghost" onClick={start}>{t('ft.open')}</button>

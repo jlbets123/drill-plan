@@ -1,7 +1,8 @@
 import { ARMY_SOURCES } from './demos';
+import { creditOrg, creditTitle } from './content';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Answers, Day, SCHEDULE_DEFAULTS, estimateMin, generate, progDay } from './plan';
-import { EXAMPLES, MEAS_KEYS, MeasKey, RANGES, convertUnits, measError, parseNum, projection, quizMeasuresOk } from './measures';
+import { EXAMPLES, MEAS_KEYS, MeasKey, RANGES, UnitMemo, toggleUnits, measError, parseNum, projection, quizMeasuresOk } from './measures';
 import { Confirm } from './Confirm';
 import { PROG_KEY, ProgState, Rating, Results as LadderResults, applyWorkout, dropBack, ensureLadders, fitToGoal, gapDays, loadProg, stepBy, suggestDropBack } from './progression';
 import { LadderId, stepsOf } from './ladders';
@@ -13,6 +14,7 @@ import { Key, LANGS, Lang } from './i18n';
 import { useI18n } from './useI18n';
 import { LogoFull, LogoLockup } from './Logo';
 import { KEY, SESSION_KEY, Session, State, defAnswers, loadSession, loadState, rebaseDone } from './state';
+import { radioKeys } from './radio';
 import { Logs, Phase, buildPhases, clockStart, clockStop, clockZero, Clock, daySig, logSet, logged, secsLeft, secsUp, toResults, valueAt } from './player';
 import { PREFS_KEY, Prefs, canVibrate, cue, loadPrefs, unlockAudio } from './cues';
 import { useWakeLock } from './wakelock';
@@ -21,14 +23,14 @@ import { LOG_KEY, Log, MAX_TESTS, beats, loadLog, migrateLog, recordWorkout, ski
 import { FitTest } from './FitTest';
 import { Goals, TestHistory } from './Goals';
 import { OfflineDemos } from './Extras';
-import { STEP_BY_ID } from './ladders';
+import { STEP_BY_ID, LADDERS, Step } from './ladders';
 import { MAX_BACKUP_BYTES, applyBackup, backupFileName, makeBackup, parseBackup } from './backup';
 
 /** Tiny EN | ES toggle shown in the top-right corner during onboarding (after a reset Settings is out of reach). */
 function LangMini(){
   const {lang,setLang,t:_}=useI18n();
-  return <div className="langmini" role="radiogroup" aria-label={_('set.langLabel')}>{LANGS.map(l=>
-    <button key={l} type="button" role="radio" aria-checked={lang===l} lang={l} aria-label={l==='en'?'English':'Español'} className={lang===l?'on':''} onClick={()=>setLang(l)}>{l.toUpperCase()}</button>)}</div>;
+  return <div className="langmini" role="radiogroup" aria-label={_('set.langLabel')} onKeyDown={radioKeys}>{LANGS.map(l=>
+    <button key={l} type="button" role="radio" tabIndex={lang===l?0:-1} aria-checked={lang===l} lang={l} aria-label={l==='en'?'English':'Español'} className={lang===l?'on':''} onClick={()=>setLang(l)}>{l.toUpperCase()}</button>)}</div>;
 }
 
 // Gender and build were asked but never changed the plan, so they were dropped (old answers are kept but ignored).
@@ -115,11 +117,15 @@ function Quiz({s,up}:{s:State;up:(p:Partial<State>)=>void}){
   useEffect(()=>{ if(q.k==='height'&&blank){ const u=lang==='es'?'metric':'imperial'; if(a.units!==u) set({units:u}); } },[q.k,lang]); // eslint-disable-line react-hooks/exhaustive-deps
   const next=()=> s.step<Q.length-1?up({step:s.step+1}):up({stage:'results'});
   const val=a[q.k];
+  const units=useRef<UnitMemo|null>(null);
+  // Move focus to the new question's heading after each answer (keyboard and screen-reader users keep their place).
+  const h1=useRef<HTMLHeadingElement>(null); const firstRun=useRef(true);
+  useEffect(()=>{ if(firstRun.current){ firstRun.current=false; return; } h1.current?.focus(); },[s.step]);
   return <main className="card">
     {!s.step&&<LogoFull/>}
     <div className="progress"><div style={{width:`${(s.step+1)/Q.length*100}%`}}/></div>
-    <div className="row muted"><button className="link" disabled={!s.step} onClick={()=>up({step:s.step-1})}>{_('back')}</button><span>{s.step+1}/{Q.length}</span><button className="link" onClick={()=>up({a:{...def,...skipDefaults},stage:'app'})}>{_('quiz.skip')}</button></div>
-    <h1>{_(q.t)}</h1>{q.sub&&<p className="muted">{_(q.sub)}</p>}
+    <div className="row muted">{s.step>0?<button className="link" onClick={()=>up({step:s.step-1})}>{_('back')}</button>:<span/>}<span>{s.step+1}/{Q.length}</span><button className="link" onClick={()=>up({a:{...def,...skipDefaults},stage:'app'})}>{_('quiz.skip')}</button></div>
+    <h1 ref={h1} tabIndex={-1}>{_(q.t)}</h1>{q.sub&&<p className="muted">{_(q.sub)}</p>}
     {q.opts&&<div className="opts">{q.opts.map(([v,l,e])=>{
       const on=q.multi?a.focus.includes(v):String(val)===v;
       return <button key={v} className={'opt'+(on?' on':'')} onClick={()=>{
@@ -128,7 +134,7 @@ function Quiz({s,up}:{s:State;up:(p:Partial<State>)=>void}){
       }}><b>{q.k==='days'?tn('n.days',Number(v)):q.k==='minutes'?_('n.min',{n:v}):isKey(l)?_(l as Key):l}</b>{e&&<span className="muted">{isKey(e)?_(e as Key):e}</span>}</button>;})}</div>}
     {q.multi&&<button className="cta" disabled={!a.focus.length} onClick={next}>{_('cont')}</button>}
     {q.k==='height'&&<div className="meas">
-      <div className="toggle">{(['imperial','metric'] as const).map(u=><button key={u} className={a.units===u?'on':''} onClick={()=>set(convertUnits(a,u))}>{u==='imperial'?'in / lb':'cm / kg'}</button>)}</div>
+      <div className="toggle">{(['imperial','metric'] as const).map(u=><button key={u} className={a.units===u?'on':''} onClick={()=>{ const r=toggleUnits(a,u,units.current); units.current=r.memo; up({a:r.a}); }}>{u==='imperial'?'in / lb':'cm / kg'}</button>)}</div>
       <p className="tiny muted measnote">{_('meas.optional')}</p>
       {MEAS_KEYS.map(k=>{
         const unit=_(`u.${k==='height'?'height':'weight'}.${a.units==='metric'?'metric':'imperial'}` as Key);
@@ -181,9 +187,10 @@ const sameLocalDay=(a:number,b:number)=>new Date(a).toDateString()===new Date(b)
 function AppArea({s,plan,up,prog,setProg,log,setLog,place,barTest}:{s:State;plan:Day[];up:(p:Partial<State>)=>void;prog:ProgState;setProg:(p:ProgState)=>void;log:Log;setLog:(l:Log)=>void;place:()=>void;barTest:()=>void}){
   const [tab,setTab]=useState<'today'|'library'|'progress'|'settings'>('today');
   const [info,setInfo]=useState<Ex|null>(null);
+  const [stepInfo,setStepInfo]=useState<Step|null>(null); // library view of a progression step: read-only, never touches ladders or progress
   const [theme,setTheme]=useTheme();
   const [ask,setAsk]=useState<null|'progress'|'all'|'discard'>(null);
-  const {t:_,tn,lang,setLang,ex:exT,cat,dayTitle,dateTime,date,ladderName}=useI18n();
+  const {t:_,tn,lang,setLang,ex:exT,step:stepT,cat,dayTitle,dateTime,date,ladderName}=useI18n();
   const [playing,setPlaying]=useState<{day:Day;resume:Session|null}|null>(null);
   const [session,setSession]=useState<Session|null>(()=>loadSession(safeGet(SESSION_KEY)));
   const [prefs,setPrefsState]=useState<Prefs>(()=>loadPrefs(safeGet(PREFS_KEY)));
@@ -247,21 +254,24 @@ function AppArea({s,plan,up,prog,setProg,log,setLog,place,barTest}:{s:State;plan
     </>:<><h1>{_('today.done.h')}</h1><p>{_('today.done.p',{n:plan.length})}</p>
       <button className="cta" onClick={()=>up({done:{},cycle:cycle+1})}>{_('today.nextCycle',{c:cycle+1})}</button></>)}
     {tab==='library'&&<><h1>{_('lib.h')}</h1><p className="muted">{_('lib.p',{n:LIB.length})}</p>
-      <ul className="list">{LIB.map(e=><li key={e.id}><button className="rowbtn libitem" onClick={()=>setInfo(e)}><Demo id={e.id} name={exT(e).name} thumb/><span className="t"><b>{exT(e).name}</b><small>{exT(e).source}</small></span><span className="muted">›</span></button></li>)}</ul></>}
+      <ul className="list">{LIB.map(e=><li key={e.id}><button className="rowbtn libitem" onClick={()=>setInfo(e)}><Demo id={e.id} name={exT(e).name} thumb/><span className="t"><b>{exT(e).name}</b><small>{exT(e).source}</small></span><span className="muted">›</span></button></li>)}</ul>
+      <h2>{_('lib.steps')}</h2><p className="muted">{_('lib.stepsP')}</p>
+      {Object.values(LADDERS).map(l=><section key={l.id} aria-label={ladderName(l.id)}><h3 className="ladh">{ladderName(l.id)}</h3>
+        <ul className="list">{l.steps.map((st,i)=>{const x=stepT(st); return <li key={st.id}><button className="rowbtn libitem" onClick={()=>setStepInfo(st)}><Demo id={st.id} name={x.name} thumb/><span className="t"><b>{x.name}</b><small>{_('lib.stepOf',{i:i+1,n:l.steps.length})}{st.perSide?` · ${_('lib.side')}`:''}{st.unit==='secs'?` · ${_('lib.hold')}`:''}</small></span><span className="muted">›</span></button></li>;})}</ul></section>)}</>}
     {tab==='progress'&&<><h1>{_('prog.h')}</h1>
       {progOn&&<><h2>{_('prog.ladders')}</h2><LadderList prog={prog} goal={s.a.goal} pbOf={id=>log.pbs[id]?.v} setsOf={l=>today?.items.find(i=>i.ladder===l)?.sets} onStep={(l,dir)=>{const lp=prog.ladders[l]; if(lp) setProg({...prog,ladders:{...prog.ladders,[l]:stepBy(lp,l,dir,s.a.goal,prog.advancedHinge)}});}}/><h2>{_('prog.sessions')}</h2></>}<p>{_('prog.count',{a:doneN,b:plan.length})}</p>
-      <div className="progress" role="progressbar" aria-valuemin={0} aria-valuemax={plan.length} aria-valuenow={doneN}><div style={{width:`${Math.min(100,doneN/Math.max(1,plan.length)*100)}%`}}/></div>
-      <div className="cal">{plan.map(d=><div key={key(d)} className={'cell'+(s.done[key(d)]?' done':'')+(d===base?' next':'')}><small>{_('cal.w')}{d.week}</small>{_('cal.d')}{d.day}</div>)}</div>
+      <div className="progress" role="progressbar" aria-label={_('prog.aria')} aria-valuemin={0} aria-valuemax={plan.length} aria-valuenow={doneN}><div style={{width:`${Math.min(100,doneN/Math.max(1,plan.length)*100)}%`}}/></div>
+      <div className="cal">{plan.map(d=><div key={key(d)} role="img" aria-label={_(s.done[key(d)]?'cal.done':d===base?'cal.next':'cal.todo',{w:d.week,d:d.day})} className={'cell'+(s.done[key(d)]?' done':'')+(d===base?' next':'')}><small>{_('cal.w')}{d.week}</small>{_('cal.d')}{d.day}</div>)}</div>
       {Object.entries(s.done).map(([k,t])=>{const m=/^w(\d+)d(\d+)$/.exec(k);return <div key={k} className="mini">✓ {m?_('sess.code',{w:m[1],d:m[2]}):k.toUpperCase()} — {dateTime(new Date(t).getTime())}</div>;})}
       <History log={log} days={s.a.days??SCHEDULE_DEFAULTS.days}/>
       <Goals log={log} prog={prog} setGoals={g=>setLog({...log,goals:g})}/>
       <TestHistory log={log} start={()=>setTesting(true)}/></>}
     {tab==='settings'&&<><h1>{_('set.h')}</h1>
       <h2>{_('set.theme')}</h2>
-      <div className="tpick" role="radiogroup" aria-label={_('set.themeLabel')}>{PREFS.map(t=><button key={t} role="radio" aria-checked={theme===t} className={theme===t?'on':''} onClick={()=>setTheme(t)}>{_(`theme.${t}` as Key)}</button>)}</div>
+      <div className="tpick" role="radiogroup" aria-label={_('set.themeLabel')} onKeyDown={radioKeys}>{PREFS.map(t=><button key={t} role="radio" tabIndex={theme===t?0:-1} aria-checked={theme===t} className={theme===t?'on':''} onClick={()=>setTheme(t)}>{_(`theme.${t}` as Key)}</button>)}</div>
       <p className="tiny muted left">{_('theme.autoNote')}</p>
       <h2>{_('set.lang')}</h2>
-      <div className="themes langsw" role="radiogroup" aria-label={_('set.langLabel')}>{(LANGS as Lang[]).map(l=><button key={l} role="radio" aria-checked={lang===l} lang={l} className={lang===l?'on':''} onClick={()=>setLang(l)}>{l==='en'?'English':'Español'}</button>)}</div>
+      <div className="themes langsw" role="radiogroup" aria-label={_('set.langLabel')} onKeyDown={radioKeys}>{(LANGS as Lang[]).map(l=><button key={l} role="radio" tabIndex={lang===l?0:-1} aria-checked={lang===l} lang={l} className={lang===l?'on':''} onClick={()=>setLang(l)}>{l==='en'?'English':'Español'}</button>)}</div>
       <h2>{_('set.cues')}</h2>
       {sw(prefs.sound,_('set.sound'),()=>{ unlockAudio(); setPrefs({...prefs,sound:!prefs.sound}); },_('set.soundNote'))}
       {/* iPhone Safari has no vibration API: hide the switch there (beeps remain the cue) instead of showing a dead toggle. */}
@@ -279,10 +289,11 @@ function AppArea({s,plan,up,prog,setProg,log,setLog,place,barTest}:{s:State;plan
       <input ref={fileRef} type="file" accept="application/json,.json" hidden aria-hidden="true" tabIndex={-1} onChange={e=>importFile(e.target.files?.[0])}/>
       {msg&&<p className="note" role="status">{msg}</p>}
       <OfflineDemos/>
-      <div className="about"><b>{_('about.h')}</b><br/>{_('about.intro')}<br/><br/>{_('about.videos')}<ul className="srcs">{Object.values(ARMY_SOURCES).map(s => <li key={s.url}>{s.org}: <a href={s.url} target="_blank" rel="noopener noreferrer">{s.title}</a> ({s.channel})</li>)}</ul>{_('about.credits')} {_('about.safety')}</div></>}
-    <nav>{(['today','library','progress','settings'] as const).map(t=><button key={t} className={tab===t?'on':''} aria-current={tab===t?'page':undefined} onClick={()=>setTab(t)}><NavIcon k={t}/><span>{_(('nav.'+t) as Key)}</span></button>)}</nav>
+      <div className="about"><b>{_('about.h')}</b><br/>{_('about.intro')}<br/><br/>{_('about.videos')}<ul className="srcs">{Object.values(ARMY_SOURCES).map(s => <li key={s.url}>{creditOrg(s.org,lang)}: <a href={s.url} target="_blank" rel="noopener noreferrer">{creditTitle(s.title)}</a> ({s.channel})</li>)}</ul>{_('about.credits')} {_('about.safety')}</div></>}
+    <nav aria-label={_('nav.aria')}>{(['today','library','progress','settings'] as const).map(t=><button key={t} className={tab===t?'on':''} aria-current={tab===t?'page':undefined} onClick={()=>setTab(t)}><NavIcon k={t}/><span>{_(('nav.'+t) as Key)}</span></button>)}</nav>
   </main>}
   {info&&<Details ex={info} close={()=>setInfo(null)} back={playing?'back.workout':tab==='library'?'back.library':'back.plan'}/>}
+  {stepInfo&&<StepDetails st={stepInfo} close={()=>setStepInfo(null)}/>}
   {ask&&<Confirm title={_('confirm.title')} body={_(ask==='all'?'reset.all.body':ask==='discard'?'discard.body':'reset.progress.body')} okLabel={ask==='discard'?_('discard.ok'):undefined} onCancel={()=>setAsk(null)} onConfirm={()=>{
     if(ask==='all'){ safeDel(KEY); safeDel(PROG_KEY); safeDel(SESSION_KEY); safeDel(LOG_KEY); location.reload(); return; }
     if(ask==='discard'){ saveSession(null); setAsk(null); return; }
@@ -455,5 +466,20 @@ function Details({ex,close,back}:{ex:Ex;close:()=>void;back:Key}){
     <p className="how">{x.how}</p>
     {ex.cat==='strength'?null:<p className="muted">{_('det.works',{focus:ex.focus.map(f=>_(('focus.'+f) as Key).toLowerCase()).join(', '),l:ex.level})}</p>}
     <div className="actionbar sheetbar"><button className="cta" onClick={close}>{_(back)}</button></div>
+  </div>;
+}
+
+/** Read-only how-to sheet for one progression step (opened from the Library). Nothing here reads or writes ladder state. */
+function StepDetails({st,close}:{st:Step;close:()=>void}){
+  const {t:_,step:stepT,ladderName,upper}=useI18n(); const x=stepT(st); const meta=STEP_BY_ID[st.id]; const lad=ladderName(meta.ladder); const n=LADDERS[meta.ladder].steps.length;
+  const box=useRef<HTMLDivElement>(null);
+  useFocusTrap(box,close);
+  return <div className="sheet" role="dialog" aria-modal="true" aria-label={_('det.aria',{name:x.name})} ref={box}>
+    <div className="row"><button className="link" onClick={close} autoFocus>‹ {_('back.library')}</button><span className="pill strength">{lad}</span></div>
+    <small className="muted kicker">{upper(_('det.stepKicker',{ladder:lad}))}</small><h1>{x.name}</h1>
+    <small className="muted">{_('det.stepOf',{i:meta.index+1,n,ladder:lad.toLowerCase()})}</small>
+    <Demo key={st.id} id={st.id} name={x.name}/>
+    <p className="how">{x.how}</p>
+    <div className="actionbar sheetbar"><button className="cta" onClick={close}>{_('back.library')}</button></div>
   </div>;
 }

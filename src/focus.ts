@@ -3,8 +3,10 @@ import { RefObject, useEffect, useRef } from 'react';
 /** Trap Tab inside `box` while mounted, close on Escape, and give focus back to the opener on unmount. */
 export function useFocusTrap(box: RefObject<HTMLElement>, onEscape: () => void): void {
   const esc = useRef(onEscape); esc.current = onEscape;
+  // Captured while rendering: by the time effects run, an autoFocus button inside the box already holds focus.
+  const openerRef = useRef<Element | null>(null); if (openerRef.current === null && typeof document !== 'undefined') openerRef.current = document.activeElement;
   useEffect(() => {
-    const opener = document.activeElement;
+    const opener = openerRef.current;
     const onKey = (e: KeyboardEvent) => {
       const el = box.current; if (!el) return;
       // A nested dialog (e.g. a confirmation) handles its own keys.

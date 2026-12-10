@@ -99,3 +99,11 @@ export const ES_SOURCES: Record<string, string> = {
   'Movement drill': 'Ejercicio de desplazamiento',
   'Recovery Drill': 'Ejercicios de vuelta a la calma',
 };
+
+/** Source credits: the organisation names are translated for ES; video titles stay as published. */
+const ORG_ES: [RegExp, string][] = [[/^U\.S\. Army$/, 'Ejército de EE. UU.'], [/^U\.S\. Marine Corps/, 'Cuerpo de Marines de EE. UU.'], [/^Army National Guard$/, 'Guardia Nacional del Ejército de EE. UU.'], [/^Wikimedia Commons/, 'Wikimedia Commons']];
+export function creditOrg(org: string, lang: string): string {
+  if (lang !== 'es') return org.split(',')[0];
+  const first = org.split(',')[0]; for (const [re, v] of ORG_ES) if (re.test(org) || re.test(first)) return v; return first;
+}
+export const creditTitle = (title: string): string => title.replace(/ \(Marine Corps Force Fitness\)/, '').replace(/ \(.*$/, '');
