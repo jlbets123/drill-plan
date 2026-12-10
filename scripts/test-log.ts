@@ -61,6 +61,15 @@ const store = new Map<string, string>(); const S = { getItem: (k: string) => sto
 store.set(KEY, JSON.stringify({ stage: 'app', step: 0, a: { goal: 'fit', level: 'beginner' }, done: {} })); store.set(LOG_KEY, JSON.stringify(r1.log));
 const text = JSON.stringify(makeBackup(S, 7));
 const parsed = parseBackup(text, 7);
+
+// removed calendar reminders: no saved reminder key existed; if a backup carries one it is ignored, other unknown keys still rejected
+const withRem = JSON.parse(text); withRem.data['drillplan.reminders.v1'] = { days: [1, 3], time: '07:00' };
+const prm = parseBackup(JSON.stringify(withRem), 7);
+eq('backup with reminder data imports', prm.ok, true);
+eq('reminder data not written', prm.ok && Object.keys(prm.values).some(k => /remind/.test(k)), false);
+const withOther = JSON.parse(text); withOther.data['drillplan.unknown'] = 1;
+eq('other unknown keys still rejected', parseBackup(JSON.stringify(withOther), 7).ok, false);
+
 eq('backup keeps the log', parsed.ok && JSON.parse(parsed.values[LOG_KEY]).sessions.length, 3);
 const withBadLog = (g: unknown) => { const j = JSON.parse(text); j.data[LOG_KEY] = g; return parseBackup(JSON.stringify(j), 7).ok; };
 eq('bad log rejected', [withBadLog([]), withBadLog({ version: 2 }), withBadLog({ version: 1, sessions: 'x' }), withBadLog({ version: 1, pbs: [] })], [false, false, false, false]);

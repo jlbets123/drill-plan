@@ -16,6 +16,8 @@ export const MAX_BACKUP_BYTES = 512 * 1024;
 const JSON_KEYS = [KEY, PROG_KEY, PREFS_KEY, LOG_KEY] as const;
 const STR_KEYS = [THEME_KEY, LANG_KEY] as const;
 export const BACKUP_KEYS: string[] = [...JSON_KEYS, ...STR_KEYS];
+/** Keys of features that were removed (e.g. calendar reminders). A backup holding one still imports; the field is ignored. */
+const REMOVED_KEY = /^drillplan\.(reminders?|ics)(\.v\d+)?$/;
 
 type Store = Pick<Storage, 'getItem'>;
 type Data = Record<string, unknown>;
@@ -46,7 +48,7 @@ export function parseBackup(text: string, maxStep: number): Parsed {
   if (!isObj(j) || Object.keys(j).some(k => !['app', 'format', 'exportedAt', 'data'].includes(k))) return { ok: false, error: 'format' };
   if (j.app !== BACKUP_APP || j.format !== BACKUP_FORMAT || typeof j.exportedAt !== 'string' || Number.isNaN(Date.parse(j.exportedAt)) || !isObj(j.data)) return { ok: false, error: 'format' };
   const d = j.data;
-  if (Object.keys(d).some(k => !BACKUP_KEYS.includes(k)) || !(KEY in d)) return { ok: false, error: 'keys' };
+  if (Object.keys(d).some(k => !BACKUP_KEYS.includes(k) && !REMOVED_KEY.test(k)) || !(KEY in d)) return { ok: false, error: 'keys' };
   const values: Record<string, string> = {};
   // drillplan.v2 must look like app state (an object with answers); then it is rebuilt field by field.
   if (!isObj(d[KEY]) || !isObj(d[KEY].a)) return { ok: false, error: 'content' };
