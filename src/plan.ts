@@ -73,12 +73,18 @@ export function generate(a:Answers, cycle=1): Day[] {
     const n=Math.max(3,Math.min(8,Math.round(mins/6)));
     const prog=WEEK_FACTOR[w-1]*cf; const sets=setsFor(L,mins,w,cycle); const xr=extraRest(a);
     const mk=(ex:Ex,s:number):Item=> timed.has(ex.id)?{ex,sets:s,secs:Math.round((20+L*10)*prog),rest:(a.goal==='lose'?20:30)+xr}:{ex,sets:s,reps:Math.round((6+L*3)*prog),rest:(a.goal==='build'?60:40)+xr};
-    let picked=main.filter(uniq).slice(0,n); let s=sets;
+    const uniqMain=main.filter(uniq); let picked=uniqMain.slice(0,n); let s=sets;
     const build=()=>{ const focus=[...new Set(picked.flatMap(e=>e.focus))];
       return [...warmup(prep,focus,(w-1)*dpw+d-1).map(prepItem), ...picked.map(e=>mk(e,s)), ...rec.map(e=>({ex:e,sets:1,secs:30,rest:5}))]; };
     // Fit the chosen minutes (2 min slack): fewer drills first (never under 3), then fewer sets (never under 2).
     let items=build();
     while(estimateMin({items})>mins+FIT_SLACK){ if(picked.length>3) picked=picked.slice(0,-1); else if(s>2) s--; else break; items=build(); }
+    // Too short (e.g. a beginner picking 20 min got ~12): add drills (up to 10), then sets (up to 5), without passing the chosen length + slack. Deload weeks stay light on purpose.
+    if(!isDeloadWeek(w)) while(estimateMin({items})<mins-FIT_SLACK){
+      const pk=picked, ss=s;
+      if(picked.length<Math.min(uniqMain.length,10)) picked=uniqMain.slice(0,picked.length+1); else if(s<5) s++; else break;
+      const t=build(); if(estimateMin({items:t})>mins+FIT_SLACK){ picked=pk; s=ss; break; } items=t;
+    }
     days.push({week:w,day:d,title:titles[kind+(w===4&&kind===0?3:0)]||titles[kind],...(isDeloadWeek(w)?{deload:true}:{}),items});
   }
   return days;

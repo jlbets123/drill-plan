@@ -391,13 +391,13 @@ function Player({day,log,dayKey,initial,paused,close,info,prog,prefs,save}:{day:
     const sets=rows.reduce((n,it)=>n+logged(res[it.ladder!]).length,0);
     const reps=rows.filter(it=>!it.secs).reduce((n,it)=>n+logged(res[it.ladder!]).reduce((a,b)=>a+b,0),0);
     const pbN=rows.filter(it=>beats(log,it.ex.id,Math.max(0,...logged(res[it.ladder!])))).length;
-    return <main className="card center fin"><div className="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.6 4.5L19 7.5"/></svg></div><h1>{_('fin.h')}</h1><p className="muted">{_('fin.sub',{title:dayTitle(day),w:day.week,d:day.day})}</p>
+    return <main className="card center fin hasbar"><div className="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.6 4.5L19 7.5"/></svg></div><h1>{_('fin.h')}</h1><p className="muted">{_('fin.sub',{title:dayTitle(day),w:day.week,d:day.day})}</p>
       <dl className="statlist"><div><dt>{_('fin.drills')}</dt><dd>{day.items.length}</dd></div>
         {rows.length>0&&<><div><dt>{_('fin.sets')}</dt><dd>{sets}</dd></div>{reps>0&&<div><dt>{_('fin.reps')}</dt><dd>{reps}</dd></div>}<div><dt>{_('fin.pbs')}</dt><dd>{pbN}</dd></div></>}</dl>
       {rows.length>0&&<><h2 className="lh">{_('fin.ladders')}</h2><div className="summary">{rows.map(it=>{const l=it.ladder!; const r=res[l]!; const steps=stepsOf(l,prog.advancedHinge); const lp=prog.ladders[l]; const nxt=lp&&steps[lp.stepIndex+1];
         return <div key={l} className="mini"><div className="srow"><span className="t"><b>{exT(it.ex).name}</b><small className="muted">{ladderName(l)} · {_(RATES.find(x=>x[0]===r.rating)?.[1]??'rate.right')}</small>{beats(log,it.ex.id,Math.max(0,...logged(r)))&&<span className="pbnew">{_('pb.new')}</span>}</span><span className="sv"><b>{logged(r).join(' / ')}{it.secs?' s':''}</b></span></div>
           {r.rating==='easy'&&nxt&&!day.deload&&<label className="mvup"><input type="checkbox" checked={mv.includes(l)} onChange={e=>setMv(e.target.checked?[...mv,l]:mv.filter(x=>x!==l))}/> <span>{_('fin.move',{name:'\u0000'}).split('\u0000').flatMap((part,n)=>n?[<b key="b">{stepT(nxt).name}</b>,part]:[part])}</span></label>}</div>;})}</div></>}
-      <button className="cta" onClick={()=>close(true,toResults(res),mv)}>{_('fin.log')}</button></main>;
+      <div className="actionbar"><button className="cta" onClick={()=>close(true,toResults(res),mv)}>{_('fin.log')}</button></div></main>;
   }
   const ex=ph.item.ex; const exTx=exT(ex); const nextEx=phases.slice(i+1).find(p=>p.kind==='work');
   const step=lad?prog.ladders[lad]:undefined; const nSteps=lad?stepsOf(lad,prog.advancedHinge).length:0;
@@ -454,6 +454,6 @@ function Details({ex,close,back}:{ex:Ex;close:()=>void;back:Key}){
     <Demo key={ex.id} id={ex.id} name={x.name}/>
     <p className="how">{x.how}</p>
     {ex.cat==='strength'?null:<p className="muted">{_('det.works',{focus:ex.focus.map(f=>_(('focus.'+f) as Key).toLowerCase()).join(', '),l:ex.level})}</p>}
-    <button className="cta sticky sheetback" onClick={close}>{_(back)}</button>
+    <div className="actionbar sheetbar"><button className="cta" onClick={close}>{_(back)}</button></div>
   </div>;
 }

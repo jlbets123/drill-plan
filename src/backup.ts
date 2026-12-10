@@ -1,6 +1,6 @@
 import { KEY, SESSION_KEY, sanitizeState } from './state';
 import { PROG_KEY, sanitizeProg } from './progression';
-import { THEME_KEY, THEMES, migratePref } from './theme';
+import { KNOWN_THEME_VALUES, THEME_KEY, migratePref } from './theme';
 import { LANG_KEY, isLang } from './i18n';
 import { PREFS_KEY, sanitizePrefs } from './cues';
 import { LOG_KEY, sanitizeLog } from './log';
@@ -22,7 +22,7 @@ const REMOVED_KEY = /^drillplan\.(reminders?|ics)(\.v\d+)?$/;
 type Store = Pick<Storage, 'getItem'>;
 type Data = Record<string, unknown>;
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
-const validTheme = (v: unknown) => typeof v === 'string' && ([...THEMES, 'system', 'light'] as string[]).includes(v);
+const validTheme = (v: unknown) => typeof v === 'string' && KNOWN_THEME_VALUES.includes(v);
 
 export function makeBackup(store: Store, maxStep: number, now = new Date()): { app: string; format: number; exportedAt: string; data: Data } {
   const data: Data = {};

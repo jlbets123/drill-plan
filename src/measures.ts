@@ -57,8 +57,9 @@ export function convertUnits(a: Answers, units: Units): Answers {
 
 /** Saved answers edited after an upgrade may hold 0 or junk from cleared number inputs: treat those as empty. */
 export function sanitizeMeasures(a: Answers): Answers {
-  const fix = (v: unknown) => (isFilled(v) && v > 0 ? v : null);
-  return { ...a, height: fix(a.height), weight: fix(a.weight), target: fix(a.target) };
+  // Out-of-range numbers (e.g. 1e308 from a hand-edited backup) are dropped as if left blank.
+  const fix = (k: MeasKey) => { const v = a[k]; return isFilled(v) && v > 0 && inRange(k, v, a.units === 'metric' ? 'metric' : 'imperial') ? v : null; };
+  return { ...a, height: fix('height'), weight: fix('weight'), target: fix('target') };
 }
 
 

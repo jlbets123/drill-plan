@@ -22,6 +22,8 @@ export function migratePref(v: string | null): ThemePref {
     default: return 'auto';
   }
 }
+/** Every stored value migratePref understands (current and old names); a backup holding one of these is valid. */
+export const KNOWN_THEME_VALUES = ['light', 'dark', 'auto', 'system', 'white', 'sand', 'slate', 'beige'];
 export function readPref(): ThemePref {
   try {
     const raw = localStorage.getItem(THEME_KEY), p = migratePref(raw);
