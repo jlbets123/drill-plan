@@ -270,6 +270,23 @@ export const EN = {
   'skill.lsit': 'L-sit (10 s)',
   'skill.pistol': 'Pistol squat',
   'skill.onearm': 'One-arm push-up',
+  'rem.h': 'Calendar reminders',
+  'rem.p': 'Pick your training days and a time to get a calendar file (.ics) with a weekly reminder and a 10-minute alert. Open it to add it to your phone\'s calendar. It is made on this device; nothing is uploaded.',
+  'rem.days': 'Training days',
+  'rem.time': 'Time',
+  'rem.btn': 'Download calendar reminders (.ics)',
+  'rem.done': 'Saved drill-plan-reminders.ics. Open it to add the reminders to your calendar.',
+  'rem.title': 'Drill Plan workout',
+  'rem.body': 'Time for today\'s Drill Plan session.',
+  'rem.alarm': 'Drill Plan workout in 10 minutes',
+  'off.h': 'Offline demos',
+  'off.status': '{a} of {n} demo videos saved on this device. Download all: about {mb} MB.',
+  'off.all': 'All {n} demo videos are saved for offline use.',
+  'off.btn': 'Download all demos ({mb} MB)',
+  'off.busy': 'Downloading {a} / {n}…',
+  'off.done': 'Done: every demo now works offline.',
+  'off.failed': '{n} videos could not be downloaded. Check your connection and try again.',
+  'off.notReady': 'Offline saving starts after the app has loaded once. Reload the page, then come back here.',
 } as const;
 
 export type Key = keyof typeof EN;
@@ -514,7 +531,24 @@ export const ES: Record<Key, string> = {
   'skill.pullup': 'Primera dominada',
   'skill.lsit': 'L-sit (10 s)',
   'skill.pistol': 'Sentadilla pistola',
-  'skill.onearm': 'Flexión a una mano'
+  'skill.onearm': 'Flexión a una mano',
+  'rem.h': 'Recordatorios en el calendario',
+  'rem.p': 'Elige tus días de entrenamiento y una hora para obtener un archivo de calendario (.ics) con un recordatorio semanal y un aviso 10 minutos antes. Ábrelo para añadirlo al calendario del móvil. Se crea en este dispositivo; no se sube nada.',
+  'rem.days': 'Días de entrenamiento',
+  'rem.time': 'Hora',
+  'rem.btn': 'Descargar recordatorios (.ics)',
+  'rem.done': 'Guardado drill-plan-reminders.ics. Ábrelo para añadir los recordatorios a tu calendario.',
+  'rem.title': 'Entrenamiento de Drill Plan',
+  'rem.body': 'Es la hora de la sesión de hoy de Drill Plan.',
+  'rem.alarm': 'Entrenamiento de Drill Plan dentro de 10 minutos',
+  'off.h': 'Demostraciones sin conexión',
+  'off.status': '{a} de {n} vídeos de demostración guardados en este dispositivo. Descargarlos todos: unos {mb} MB.',
+  'off.all': 'Los {n} vídeos de demostración están guardados para usarlos sin conexión.',
+  'off.btn': 'Descargar todas las demostraciones ({mb} MB)',
+  'off.busy': 'Descargando {a} / {n}…',
+  'off.done': 'Hecho: todas las demostraciones funcionan ya sin conexión.',
+  'off.failed': 'No se han podido descargar {n} vídeos. Comprueba la conexión y vuelve a intentarlo.',
+  'off.notReady': 'El guardado sin conexión se activa cuando la app se ha cargado una vez. Recarga la página y vuelve aquí.'
 };
 
 export const DICT: Record<Lang, Record<Key, string>> = { en: EN, es: ES };

@@ -20,6 +20,7 @@ import { useFocusTrap } from './focus';
 import { LOG_KEY, Log, MAX_TESTS, beats, loadLog, migrateLog, recordWorkout, skillReached, stats } from './log';
 import { FitTest } from './FitTest';
 import { Goals, TestHistory } from './Goals';
+import { OfflineDemos, Reminders } from './Extras';
 import { STEP_BY_ID } from './ladders';
 import { MAX_BACKUP_BYTES, applyBackup, backupFileName, makeBackup, parseBackup } from './backup';
 
@@ -276,7 +277,8 @@ function AppArea({s,plan,up,prog,setProg,log,setLog,place,barTest}:{s:State;plan
       <button className="ghost" onClick={()=>fileRef.current?.click()}>{_('set.import')}</button>
       <input ref={fileRef} type="file" accept="application/json,.json" hidden aria-hidden="true" tabIndex={-1} onChange={e=>importFile(e.target.files?.[0])}/>
       {msg&&<p className="note" role="status">{msg}</p>}
-      <p className="tiny muted left">{_('set.offline')}</p>
+      <Reminders minutes={s.a.minutes??SCHEDULE_DEFAULTS.minutes}/>
+      <OfflineDemos/>
       <div className="about"><b>{_('about.h')}</b><br/>{_('about.intro')}<br/><br/>{_('about.videos')}<ul className="srcs">{Object.values(ARMY_SOURCES).map(s => <li key={s.url}>{s.org}: <a href={s.url} target="_blank" rel="noopener noreferrer">{s.title}</a> ({s.channel})</li>)}</ul>{_('about.credits')} {_('about.safety')}</div></>}
     <nav>{(['today','library','progress','settings'] as const).map(t=><button key={t} className={tab===t?'on':''} onClick={()=>setTab(t)}>{_(('nav.'+t) as Key)}</button>)}</nav>
   </main>}

@@ -1,7 +1,7 @@
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { createHash } from 'node:crypto'
-import { readFileSync, readdirSync } from 'node:fs'
+import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
 /**
@@ -108,7 +108,15 @@ self.addEventListener('fetch', (e) => {
 
 // https://vite.dev/config/
 // Served from GitHub Pages at https://jlbets123.github.io/drill-plan/
+/** Total size of the demo clips per format, shown next to "Download all demos". */
+function clipBytes() {
+  const out = { webm: 0, mp4: 0 }
+  for (const f of readdirSync(join('public', 'clips'))) { const m = /\.(webm|mp4)$/.exec(f); if (m) out[m[1] as 'webm' | 'mp4'] += statSync(join('public', 'clips', f)).size }
+  return out
+}
+
 export default defineConfig({
   base: '/drill-plan/',
   plugins: [react(), serviceWorker()],
+  define: { __CLIP_BYTES__: JSON.stringify(clipBytes()) },
 })
