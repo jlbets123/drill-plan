@@ -211,3 +211,6 @@ button:disabled{opacity:1;color:var(--muted);cursor:default}
 .stats.two{grid-template-columns:repeat(2,1fr)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));z-index:40;width:calc(100% - 24px);max-width:456px;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-radius:14px;background:var(--ink);color:var(--bg);box-shadow:var(--shadow);font-size:14px}
 .toast span{flex:1}.toast .chip{color:var(--ink)}.toast .link{color:var(--bg);min-width:44px;justify-content:center}
+.hlist li{gap:10px}.hlist li>span:first-child{min-width:92px;color:var(--muted);font-size:13px}.hlist li b{flex:1;font-weight:600}
+.pbnew{display:inline-block;margin-left:4px;font-weight:700;color:var(--accent)}
+.list.small .t{display:flex;flex-direction:column;flex:1}

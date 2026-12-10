@@ -70,8 +70,8 @@ export const EN = {
   'set.lang': 'Language', 'set.langLabel': 'Language', 'set.data': 'Data', 'set.reset': 'Reset progress', 'set.retake': 'Retake quiz', 'set.resetAll': 'Reset everything',
   // reset confirmations
   'confirm.title': 'Are you sure?', 'confirm.cancel': 'Cancel', 'confirm.delete': 'Delete',
-  'reset.progress.body': 'This deletes your completed workout sessions. Your plan, ladder progress, language and theme stay.',
-  'reset.all.body': 'This deletes your workout history, your plan, your quiz answers and your ladder progress, and takes you back to the start. Your language and theme stay.',
+  'reset.progress.body': 'This deletes the sessions ticked off in your current plan. Your lifetime history, personal bests, plan, ladder progress, language and theme stay.',
+  'reset.all.body': 'This deletes your workout history, personal bests, test scores, skill goals, your plan, your quiz answers and your ladder progress, and takes you back to the start. Your language and theme stay.',
   'reset.ladder.body': 'This deletes your ladder steps and placement test results, and turns off progression mode. Your workout history, language and theme stay.',
   // quiz measurements
   'meas.optional': 'Optional. Leave any box blank if you prefer.', 'meas.eg': 'e.g. {n} {u}',
@@ -166,7 +166,7 @@ export const EN = {
   'pl.deload': 'DELOAD',
   'set.cues': 'Workout cues', 'set.sound': 'Sound beeps', 'set.soundNote': 'Short beeps in the last 3 seconds and when a timer ends.',
   'set.vibrate': 'Vibration', 'set.vibrateNote': 'Buzz when a timer ends.', 'set.wake': 'The screen stays on during a workout where the browser allows it.',
-  'set.backup': 'Backup', 'set.backupNote': 'Save your plan, sessions, ladders and settings to a file, then import it on a new phone or after clearing the browser. The file stays with you; nothing is uploaded.',
+  'set.backup': 'Backup', 'set.backupNote': 'Save your plan, sessions, history, personal bests, test scores, skill goals, ladders and settings to a file, then import it on a new phone or after clearing the browser. The file stays with you; nothing is uploaded.',
   'set.export': 'Export backup', 'set.import': 'Import backup', 'exp.done': 'Backup saved as {file}.',
   'imp.title': 'Replace your data?', 'imp.body': 'Everything on this device is replaced with the backup from {date}.', 'imp.ok': 'Replace',
   'imp.err.size': 'That file is too big to be a Drill Plan backup.', 'imp.err.json': 'That file is not a valid backup (it is not JSON).',
@@ -192,6 +192,15 @@ export const EN = {
   'pb.best': 'best {n}{u}',
   'about.videos': 'Video demos are short silent clips, cropped and shortened. Most are cut from official U.S. Army and U.S. Marine Corps demonstration videos (the Marine clips are Marine Corps Force Fitness videos listed on DVIDS), which as works of the U.S. Government are public domain (17 U.S.C. §105). Burpee and Squat Thrust come from Wikimedia Commons under CC BY-SA, and Flutter Kicks from an Army National Guard "Guard Your Health" video found on YouTube:',
   'about.credits': 'The two CC BY-SA clips stay under CC BY-SA 4.0 / 3.0. Progression steps: Shrimp Squat is cut from "Basic single leg squat.webm" by RickyBennison (Wikimedia Commons, CC BY-SA 4.0, cropped and shortened; the clip stays under CC BY-SA 4.0). Photo pairs (One-Arm Push-Up, Inverted Row, Sliding Leg Curl, Nordic Curl) are from free-exercise-db, released into the public domain under the Unlicense. Steps with no free footage use Drill Plan\'s own drawings. The appearance of U.S. Department of Defense (DoD) visual information does not imply or constitute DoD endorsement. Drill Plan is not affiliated with the U.S. Army or the U.S. Marine Corps.',
+  'hist.h': 'Workout history',
+  'hist.total': 'Sessions',
+  'hist.streak': 'Week streak',
+  'hist.thisWeek': 'This week',
+  'hist.note': 'Streak = weeks in a row (Monday to Sunday) with at least one workout. Best: {best}. Kept when a new cycle starts or you reset the plan.',
+  'hist.none': 'No workouts logged yet. Finish one and it shows up here.',
+  'pb.h': 'Personal bests',
+  'pb.none': 'Your best set on each ladder step shows up here once you log it.',
+  'pb.new': 'New personal best',
 } as const;
 
 export type Key = keyof typeof EN;
@@ -242,8 +251,8 @@ export const ES: Record<Key, string> = {
   'set.lang': 'Idioma', 'set.langLabel': 'Idioma', 'set.data': 'Datos', 'set.reset': 'Reiniciar progreso', 'set.retake': 'Repetir el cuestionario', 'set.resetAll': 'Borrar todo',
   // reset confirmations
   'confirm.title': '¿Seguro?', 'confirm.cancel': 'Cancelar', 'confirm.delete': 'Borrar',
-  'reset.progress.body': 'Se borrarán tus sesiones de entrenamiento completadas. Tu plan, el progreso de las escaleras, el idioma y el tema se mantienen.',
-  'reset.all.body': 'Se borrarán tu historial de entrenamientos, tu plan, las respuestas del cuestionario y el progreso de las escaleras, y volverás al inicio. Tu idioma y tu tema se mantienen.',
+  'reset.progress.body': 'Se borrarán las sesiones marcadas en tu plan actual. Tu historial completo, tus mejores marcas, tu plan, el progreso de las escaleras, el idioma y el tema se mantienen.',
+  'reset.all.body': 'Se borrarán tu historial de entrenamientos, tus mejores marcas, los resultados de los test, tus objetivos de habilidad, tu plan, las respuestas del cuestionario y el progreso de las escaleras, y volverás al inicio. Tu idioma y tu tema se mantienen.',
   'reset.ladder.body': 'Se borrarán tus pasos de las escaleras y los resultados de la prueba de nivel, y se desactivará el entrenamiento progresivo. Tu historial de entrenamientos, el idioma y el tema se mantienen.',
   // quiz measurements
   'meas.optional': 'Opcional. Deja en blanco las casillas que prefieras.', 'meas.eg': 'p. ej., {n} {u}',
@@ -333,7 +342,7 @@ export const ES: Record<Key, string> = {
   'pl.deload': 'DESCARGA',
   'set.cues': 'Avisos durante el entrenamiento', 'set.sound': 'Pitidos', 'set.soundNote': 'Pitidos cortos en los 3 últimos segundos y al acabar cada temporizador.',
   'set.vibrate': 'Vibración', 'set.vibrateNote': 'Vibra al acabar cada temporizador.', 'set.wake': 'La pantalla se mantiene encendida durante el entrenamiento si el navegador lo permite.',
-  'set.backup': 'Copia de seguridad', 'set.backupNote': 'Guarda tu plan, tus sesiones, tus escaleras y tus ajustes en un archivo y después impórtalo en un móvil nuevo o tras borrar los datos del navegador. El archivo se queda contigo; no se sube a ningún sitio.',
+  'set.backup': 'Copia de seguridad', 'set.backupNote': 'Guarda tu plan, tus sesiones, tu historial, tus mejores marcas, los resultados de los test, tus objetivos, tus escaleras y tus ajustes en un archivo y después impórtalo en un móvil nuevo o tras borrar los datos del navegador. El archivo se queda contigo; no se sube a ningún sitio.',
   'set.export': 'Exportar copia de seguridad', 'set.import': 'Importar copia de seguridad', 'exp.done': 'Copia guardada como {file}.',
   'imp.title': '¿Sustituir tus datos?', 'imp.body': 'Todo lo que hay en este dispositivo se sustituirá por la copia del {date}.', 'imp.ok': 'Sustituir',
   'imp.err.size': 'Ese archivo es demasiado grande para ser una copia de Drill Plan.', 'imp.err.json': 'Ese archivo no es una copia válida (no es JSON).',
@@ -358,7 +367,16 @@ export const ES: Record<Key, string> = {
   'upd.later': 'Más tarde',
   'pb.best': 'mejor marca {n}{u}',
   'about.videos': 'Las demostraciones en vídeo son clips cortos sin sonido, recortados y acortados. La mayoría proceden de vídeos oficiales de demostración del Ejército de Tierra y del Cuerpo de Marines de EE. UU. (los de los Marines son vídeos de Marine Corps Force Fitness publicados en DVIDS), que, como obras del Gobierno de EE. UU., son de dominio público (17 U.S.C. §105). El burpee y la sentadilla con salto atrás proceden de Wikimedia Commons con licencia CC BY-SA, y el batido de piernas, de un vídeo «Guard Your Health» de la Guardia Nacional del Ejército publicado en YouTube:',
-  'about.credits': 'Los dos clips con CC BY-SA mantienen la licencia CC BY-SA 4.0 / 3.0. Pasos de progresión: la sentadilla gamba procede de «Basic single leg squat.webm», de RickyBennison (Wikimedia Commons, CC BY-SA 4.0, recortado y acortado; el clip mantiene la licencia CC BY-SA 4.0). Los pares de fotos (flexión a una mano, remo invertido, curl femoral deslizante y curl nórdico) proceden de free-exercise-db y están en el dominio público con la licencia Unlicense. Los pasos sin vídeo libre usan dibujos propios de Drill Plan. La aparición de material visual del Departamento de Defensa de EE. UU. (DoD) no implica ni constituye su respaldo. Drill Plan no está vinculado al Ejército de Tierra ni al Cuerpo de Marines de EE. UU.'
+  'about.credits': 'Los dos clips con CC BY-SA mantienen la licencia CC BY-SA 4.0 / 3.0. Pasos de progresión: la sentadilla gamba procede de «Basic single leg squat.webm», de RickyBennison (Wikimedia Commons, CC BY-SA 4.0, recortado y acortado; el clip mantiene la licencia CC BY-SA 4.0). Los pares de fotos (flexión a una mano, remo invertido, curl femoral deslizante y curl nórdico) proceden de free-exercise-db y están en el dominio público con la licencia Unlicense. Los pasos sin vídeo libre usan dibujos propios de Drill Plan. La aparición de material visual del Departamento de Defensa de EE. UU. (DoD) no implica ni constituye su respaldo. Drill Plan no está vinculado al Ejército de Tierra ni al Cuerpo de Marines de EE. UU.',
+  'hist.h': 'Historial de entrenamientos',
+  'hist.total': 'Sesiones',
+  'hist.streak': 'Racha (semanas)',
+  'hist.thisWeek': 'Esta semana',
+  'hist.note': 'Racha = semanas seguidas (de lunes a domingo) con al menos un entrenamiento. Mejor racha: {best}. Se conserva al empezar un ciclo nuevo o al reiniciar el plan.',
+  'hist.none': 'Aún no has anotado ningún entrenamiento. Termina uno y aparecerá aquí.',
+  'pb.h': 'Mejores marcas',
+  'pb.none': 'Aquí aparecerá tu mejor serie en cada paso de las escaleras cuando la anotes.',
+  'pb.new': 'Nueva mejor marca'
 };
 
 export const DICT: Record<Lang, Record<Key, string>> = { en: EN, es: ES };

@@ -3,6 +3,7 @@ import { PROG_KEY, sanitizeProg } from './progression';
 import { THEME_KEY, THEMES, migratePref } from './theme';
 import { LANG_KEY, isLang } from './i18n';
 import { PREFS_KEY, sanitizePrefs } from './cues';
+import { LOG_KEY, sanitizeLog } from './log';
 
 /**
  * Backup file: every drillplan.* setting in one JSON file. Import is strict: a wrong app/format, an unknown key,
@@ -12,7 +13,7 @@ import { PREFS_KEY, sanitizePrefs } from './cues';
 export const BACKUP_APP = 'drill-plan';
 export const BACKUP_FORMAT = 1;
 export const MAX_BACKUP_BYTES = 512 * 1024;
-const JSON_KEYS = [KEY, PROG_KEY, PREFS_KEY] as const;
+const JSON_KEYS = [KEY, PROG_KEY, PREFS_KEY, LOG_KEY] as const;
 const STR_KEYS = [THEME_KEY, LANG_KEY] as const;
 export const BACKUP_KEYS: string[] = [...JSON_KEYS, ...STR_KEYS];
 
@@ -28,6 +29,7 @@ export function makeBackup(store: Store, maxStep: number, now = new Date()): { a
   const st = parse(KEY); if (st !== undefined) data[KEY] = sanitizeState(st, maxStep);
   const pr = parse(PROG_KEY); if (pr !== undefined) data[PROG_KEY] = sanitizeProg(pr);
   const pf = parse(PREFS_KEY); if (pf !== undefined) data[PREFS_KEY] = sanitizePrefs(pf);
+  const lg0 = parse(LOG_KEY); if (lg0 !== undefined) data[LOG_KEY] = sanitizeLog(lg0);
   const th = read(THEME_KEY); if (th != null && validTheme(th)) data[THEME_KEY] = migratePref(th);
   const lg = read(LANG_KEY); if (isLang(lg)) data[LANG_KEY] = lg;
   return { app: BACKUP_APP, format: BACKUP_FORMAT, exportedAt: now.toISOString(), data };
@@ -51,6 +53,8 @@ export function parseBackup(text: string, maxStep: number): Parsed {
   values[KEY] = JSON.stringify(sanitizeState(d[KEY], maxStep));
   if (PROG_KEY in d) { const p = d[PROG_KEY]; if (!isObj(p) || p.version !== 1 || ('ladders' in p && !isObj(p.ladders))) return { ok: false, error: 'content' }; values[PROG_KEY] = JSON.stringify(sanitizeProg(p)); }
   if (PREFS_KEY in d) { if (!isObj(d[PREFS_KEY])) return { ok: false, error: 'content' }; values[PREFS_KEY] = JSON.stringify(sanitizePrefs(d[PREFS_KEY])); }
+  // History / bests / tests / goals: must be a version-1 object with arrays where arrays belong; then rebuilt entry by entry.
+  if (LOG_KEY in d) { const g = d[LOG_KEY]; if (!isObj(g) || g.version !== 1 || ['sessions', 'tests', 'goals'].some(k => k in g && !Array.isArray(g[k])) || ('pbs' in g && !isObj(g.pbs))) return { ok: false, error: 'content' }; values[LOG_KEY] = JSON.stringify(sanitizeLog(g)); }
   if (THEME_KEY in d) { if (!validTheme(d[THEME_KEY])) return { ok: false, error: 'content' }; values[THEME_KEY] = migratePref(d[THEME_KEY] as string); }
   if (LANG_KEY in d) { if (!isLang(d[LANG_KEY])) return { ok: false, error: 'content' }; values[LANG_KEY] = d[LANG_KEY] as string; }
   return { ok: true, exportedAt: new Date(Date.parse(j.exportedAt)).toISOString(), values };
@@ -58,7 +62,8 @@ export function parseBackup(text: string, maxStep: number): Parsed {
 
 /** Replace this device's data with a parsed backup. Keys missing from the backup (ladder progress) are cleared; theme/language are kept if absent. */
 export function applyBackup(store: Pick<Storage, 'setItem' | 'removeItem'>, values: Record<string, string>): void {
-  for (const k of [KEY, PROG_KEY, PREFS_KEY]) if (!(k in values)) store.removeItem(k);
+  // A backup from before the history log: the log is cleared and rebuilt from the imported sessions and ladders on load.
+  for (const k of [KEY, PROG_KEY, PREFS_KEY, LOG_KEY]) if (!(k in values)) store.removeItem(k);
   store.removeItem(SESSION_KEY);
   for (const [k, v] of Object.entries(values)) store.setItem(k, v);
 }

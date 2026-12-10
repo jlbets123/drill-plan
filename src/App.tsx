@@ -17,6 +17,8 @@ import { Logs, Phase, buildPhases, clockStart, clockStop, clockZero, Clock, dayS
 import { PREFS_KEY, Prefs, canVibrate, cue, loadPrefs, unlockAudio } from './cues';
 import { useWakeLock } from './wakelock';
 import { useFocusTrap } from './focus';
+import { LOG_KEY, Log, beats, loadLog, migrateLog, recordWorkout, stats } from './log';
+import { STEP_BY_ID } from './ladders';
 import { MAX_BACKUP_BYTES, applyBackup, backupFileName, makeBackup, parseBackup } from './backup';
 
 /** Tiny EN | ES toggle shown in the top-right corner during onboarding (after a reset Settings is out of reach). */
@@ -58,6 +60,9 @@ export default function App(){
   useEffect(()=>{ if(!Object.keys(prog.ladders).length) return; const n=fitToGoal(prog,s.a.goal); if(n!==prog) setProg(n); },[prog,s.a.goal]);
   // A ladder dropped by validation (bad data or an import) is rebuilt from the quiz level instead of silently missing.
   useEffect(()=>{ if(!prog.enabled||!prog.placement) return; const n=ensureLadders(prog,s.a.level,s.a.goal); if(n!==prog) setProg(n); },[prog,s.a.level,s.a.goal]);
+  // Lifetime history, personal bests, test scores and skill goals (never wiped by a new cycle or "Reset progress").
+  const [log,setLog]=useState<Log>(()=>loadLog(safeGet(LOG_KEY))??migrateLog(s.done,s.cycle??1,prog));
+  useEffect(()=>{safeSet(LOG_KEY,JSON.stringify(log));},[log]);
   const [placing,setPlacing]=useState<false|'all'|'bar'>(false);
   const [update,setUpdate]=useState(false);
   useEffect(()=>{ const on=()=>setUpdate(true); window.addEventListener('drillplan-update',on); return()=>window.removeEventListener('drillplan-update',on); },[]);
@@ -73,7 +78,7 @@ export default function App(){
     {s.stage==='quiz'&&<Quiz s={s} up={up}/>}
     {placing?<Placement key={placing} onlyBar={placing==='bar'} prog={prog} level={s.a.level} goal={s.a.goal} cancel={()=>setPlacing(false)} done={p=>{setProg(p);setPlacing(false);up({stage:'app'});}}/>:<>
     {s.stage==='results'&&<Results a={s.a} plan={plan} next={()=>up({stage:'app'})} prog={()=>setPlacing('all')}/>}
-    {s.stage==='app'&&<AppArea s={s} plan={plan} up={up} prog={prog} setProg={setProg} place={()=>setPlacing('all')} barTest={()=>setPlacing('bar')}/>}</>}
+    {s.stage==='app'&&<AppArea s={s} plan={plan} up={up} prog={prog} setProg={setProg} log={log} setLog={setLog} place={()=>setPlacing('all')} barTest={()=>setPlacing('bar')}/>}</>}
     {update&&<UpdateToast close={()=>setUpdate(false)}/>}
   </div>;
 }
@@ -167,7 +172,7 @@ function Results({a,plan,next,prog}:{a:Answers;plan:Day[];next:()=>void;prog:()=
 
 const sameLocalDay=(a:number,b:number)=>new Date(a).toDateString()===new Date(b).toDateString();
 
-function AppArea({s,plan,up,prog,setProg,place,barTest}:{s:State;plan:Day[];up:(p:Partial<State>)=>void;prog:ProgState;setProg:(p:ProgState)=>void;place:()=>void;barTest:()=>void}){
+function AppArea({s,plan,up,prog,setProg,log,setLog,place,barTest}:{s:State;plan:Day[];up:(p:Partial<State>)=>void;prog:ProgState;setProg:(p:ProgState)=>void;log:Log;setLog:(l:Log)=>void;place:()=>void;barTest:()=>void}){
   const [tab,setTab]=useState<'today'|'library'|'progress'|'settings'>('today');
   const [info,setInfo]=useState<Ex|null>(null);
   const [theme,setTheme]=useTheme();
@@ -197,7 +202,8 @@ function AppArea({s,plan,up,prog,setProg,place,barTest}:{s:State;plan:Day[];up:(
   // The drill detail sheet is rendered next to the player (not instead of it), so tapping a drill in the
   // player's list opens it right away and closing it returns to the same set (the player pauses its timer meanwhile).
   const leave=(ok:boolean,res?:LadderResults,mv?:LadderId[])=>{
-    if(ok&&playing){ const d=playing.day; up({done:{...s.done,[key(d)]:new Date().toISOString()}}); if(res&&progOn) setProg(applyWorkout(prog,d.items,res,mv??[],s.a.goal,{deload:!!d.deload})); }
+    if(ok&&playing){ const d=playing.day; const now=new Date().toISOString(); up({done:{...s.done,[key(d)]:now}}); if(res&&progOn) setProg(applyWorkout(prog,d.items,res,mv??[],s.a.goal,{deload:!!d.deload,date:now}));
+      setLog(recordWorkout(log,d,key(d),cycle,estimateMin(d),progOn?res:undefined,now).log); }
     saveSession(null); setPlaying(null); setInfo(null);
   };
   const exportBackup=()=>{
@@ -215,7 +221,7 @@ function AppArea({s,plan,up,prog,setProg,place,barTest}:{s:State;plan:Day[];up:(
     <button role="switch" aria-checked={on} aria-label={label} disabled={disabled} className={'switch'+(on?' on':'')} onClick={flip}><i/></button></div>;
   const kicker=today?(cycle>1?_('today.weekC',{c:cycle,w:today.week,d:today.day}):_('today.week',{w:today.week,d:today.day})):'';
   return <>
-  {playing?<Player day={playing.day} dayKey={key(playing.day)} initial={playing.resume} paused={!!info} prog={prog} prefs={prefs} info={setInfo} save={saveSession} close={leave}/>:<main className="card app">
+  {playing?<Player day={playing.day} log={log} dayKey={key(playing.day)} initial={playing.resume} paused={!!info} prog={prog} prefs={prefs} info={setInfo} save={saveSession} close={leave}/>:<main className="card app">
     {tab==='today'&&(today?<>
       {resumable&&<div className="resume" role="region" aria-label={_('resume.h')}><b>{_('resume.h')}</b>
         <p className="muted">{_('resume.p',{title:dayTitle(today),pct:Math.round(Math.min(resumable.i,buildPhases(today).length)/Math.max(1,buildPhases(today).length)*100),time:dateTime(Date.parse(resumable.savedAt))})}</p>
@@ -235,10 +241,11 @@ function AppArea({s,plan,up,prog,setProg,place,barTest}:{s:State;plan:Day[];up:(
     {tab==='library'&&<><h1>{_('lib.h')}</h1><p className="muted">{_('lib.p',{n:LIB.length})}</p>
       <ul className="list">{LIB.map(e=><li key={e.id}><button className="rowbtn libitem" onClick={()=>setInfo(e)}><Demo id={e.id} name={exT(e).name} thumb/><span className="t"><b>{exT(e).name}</b><small>{exT(e).source}</small></span><span className="muted">›</span></button></li>)}</ul></>}
     {tab==='progress'&&<><h1>{_('prog.h')}</h1>
-      {progOn&&<><h2>{_('prog.ladders')}</h2><LadderList prog={prog} goal={s.a.goal} setsOf={l=>today?.items.find(i=>i.ladder===l)?.sets} onStep={(l,dir)=>{const lp=prog.ladders[l]; if(lp) setProg({...prog,ladders:{...prog.ladders,[l]:stepBy(lp,l,dir,s.a.goal,prog.advancedHinge)}});}}/><h2>{_('prog.sessions')}</h2></>}<p>{_('prog.count',{a:doneN,b:plan.length})}</p>
+      {progOn&&<><h2>{_('prog.ladders')}</h2><LadderList prog={prog} goal={s.a.goal} pbOf={id=>log.pbs[id]?.v} setsOf={l=>today?.items.find(i=>i.ladder===l)?.sets} onStep={(l,dir)=>{const lp=prog.ladders[l]; if(lp) setProg({...prog,ladders:{...prog.ladders,[l]:stepBy(lp,l,dir,s.a.goal,prog.advancedHinge)}});}}/><h2>{_('prog.sessions')}</h2></>}<p>{_('prog.count',{a:doneN,b:plan.length})}</p>
       <div className="progress" role="progressbar" aria-valuemin={0} aria-valuemax={plan.length} aria-valuenow={doneN}><div style={{width:`${Math.min(100,doneN/Math.max(1,plan.length)*100)}%`}}/></div>
       <div className="cal">{plan.map(d=><div key={key(d)} className={'cell'+(s.done[key(d)]?' done':'')+(d===base?' next':'')}><small>{_('cal.w')}{d.week}</small>{_('cal.d')}{d.day}</div>)}</div>
-      {Object.entries(s.done).map(([k,t])=>{const m=/^w(\d+)d(\d+)$/.exec(k);return <div key={k} className="mini">✓ {m?_('sess.code',{w:m[1],d:m[2]}):k.toUpperCase()} — {dateTime(new Date(t).getTime())}</div>;})}</>}
+      {Object.entries(s.done).map(([k,t])=>{const m=/^w(\d+)d(\d+)$/.exec(k);return <div key={k} className="mini">✓ {m?_('sess.code',{w:m[1],d:m[2]}):k.toUpperCase()} — {dateTime(new Date(t).getTime())}</div>;})}
+      <History log={log} days={s.a.days??SCHEDULE_DEFAULTS.days}/></>}
     {tab==='settings'&&<><h1>{_('set.h')}</h1>
       <h2>{_('set.theme')}</h2>
       <div className="tpick" role="radiogroup" aria-label={_('set.themeLabel')}>{([...THEMES,'system'] as ThemePref[]).map(t=><button key={t} role="radio" aria-checked={theme===t} className={theme===t?'on':''} onClick={()=>setTheme(t)}><span className={'sw'+(t==='system'?' sys':'')} aria-hidden="true">{t==='system'?<><i style={{background:SWATCH.white[0]}}/><i style={{background:SWATCH.dark[0]}}/></>:SWATCH[t].map((c,i)=><i key={i} style={{background:c}}/>)}</span><span>{_(('theme.'+t) as 'theme.white')}</span></button>)}</div>
@@ -266,7 +273,7 @@ function AppArea({s,plan,up,prog,setProg,place,barTest}:{s:State;plan:Day[];up:(
   </main>}
   {info&&<Details ex={info} close={()=>setInfo(null)} back={playing?'back.workout':tab==='library'?'back.library':'back.plan'}/>}
   {ask&&<Confirm title={_('confirm.title')} body={_(ask==='all'?'reset.all.body':ask==='discard'?'discard.body':'reset.progress.body')} okLabel={ask==='discard'?_('discard.ok'):undefined} onCancel={()=>setAsk(null)} onConfirm={()=>{
-    if(ask==='all'){ safeDel(KEY); safeDel(PROG_KEY); safeDel(SESSION_KEY); location.reload(); return; }
+    if(ask==='all'){ safeDel(KEY); safeDel(PROG_KEY); safeDel(SESSION_KEY); safeDel(LOG_KEY); location.reload(); return; }
     if(ask==='discard'){ saveSession(null); setAsk(null); return; }
     up({done:{}}); setAsk(null);
   }}/>}
@@ -275,6 +282,24 @@ function AppArea({s,plan,up,prog,setProg,place,barTest}:{s:State;plan:Day[];up:(
     location.reload();
   }}/>}
   </>;
+}
+
+/** Lifetime history: totals, weekly streak, recent sessions and personal bests per ladder step. */
+function History({log,days}:{log:Log;days:number}){
+  const {t:_,date,dayTitle,ladderName,nameOf}=useI18n();
+  const st=stats(log); const recent=log.sessions.slice(-10).reverse();
+  const pbs=Object.entries(log.pbs).filter(([id])=>STEP_BY_ID[id]).sort(([a],[b])=>STEP_BY_ID[a].ladder.localeCompare(STEP_BY_ID[b].ladder)||STEP_BY_ID[a].index-STEP_BY_ID[b].index);
+  return <section aria-labelledby="hist-h"><h2 id="hist-h">{_('hist.h')}</h2>
+    <div className="stats"><div><small>{_('hist.total')}</small><b>{st.total}</b></div><div><small>{_('hist.streak')}</small><b>{st.streak}</b></div><div><small>{_('hist.thisWeek')}</small><b>{st.thisWeek} / {days}</b></div></div>
+    <p className="tiny muted left">{_('hist.note',{best:st.best})}</p>
+    {recent.length?<ul className="list small hlist">{recent.map((x,n)=>{const m=/^w(\d+)d(\d+)$/.exec(x.key);
+      return <li key={n}><span>{date(Date.parse(x.date),{weekday:'short',day:'numeric',month:'short'})}</span><b>{x.title?dayTitle({title:x.title,ladders:x.lad}):m?_('sess.code',{w:m[1],d:m[2]}):''}</b><span className="muted">{x.min?`~${x.min} min`:''}</span></li>;})}</ul>
+      :<p className="muted">{_('hist.none')}</p>}
+    <h2>{_('pb.h')}</h2>
+    {pbs.length?<ul className="list small">{pbs.map(([id,pb])=>{const st=STEP_BY_ID[id];
+      return <li key={id}><span className="t"><b>{nameOf(id)}</b><small className="muted">{ladderName(st.ladder)} · {date(Date.parse(pb.date),{day:'numeric',month:'short'})}</small></span><span className="pill strength">{pb.v}{st.unit==='secs'?' s':''}</span></li>;})}</ul>
+      :<p className="muted">{_('pb.none')}</p>}
+  </section>;
 }
 
 const RATES:[Rating,Key,Key][]=[['easy','rate.easy','rate.easyD'],['right','rate.right','rate.rightD'],['hard','rate.hard','rate.hardD']];
@@ -287,7 +312,7 @@ const RATES:[Rating,Key,Key][]=[['easy','rate.easy','rate.easyD'],['right','rate
  * - Going back with Prev shows the value logged for that set, and re-logging changes only that set.
  * - Progress is saved after every step (drillplan.session.v1) so a reload can resume; Quit asks first.
  */
-function Player({day,dayKey,initial,paused,close,info,prog,prefs,save}:{day:Day;dayKey:string;initial:Session|null;paused:boolean;close:(ok:boolean,res?:LadderResults,moveUp?:LadderId[])=>void;info:(e:Ex)=>void;prog:ProgState;prefs:Prefs;save:(s:Session|null)=>void}){
+function Player({day,log,dayKey,initial,paused,close,info,prog,prefs,save}:{day:Day;log:Log;dayKey:string;initial:Session|null;paused:boolean;close:(ok:boolean,res?:LadderResults,moveUp?:LadderId[])=>void;info:(e:Ex)=>void;prog:ProgState;prefs:Prefs;save:(s:Session|null)=>void}){
   const {t:_,ex:exT,step:stepT,ladderName,dayTitle,upper}=useI18n();
   const phases=useMemo(()=>buildPhases(day),[day]);
   const sig=useMemo(()=>daySig(day),[day]);
@@ -349,6 +374,7 @@ function Player({day,dayKey,initial,paused,close,info,prog,prefs,save}:{day:Day;
     return <main className="card center"><h1>{_('fin.h')}</h1><p>{_('fin.sub',{title:dayTitle(day),w:day.week,d:day.day})}</p>
       {rows.length>0&&<div className="summary">{rows.map(it=>{const l=it.ladder!; const r=res[l]!; const steps=stepsOf(l,prog.advancedHinge); const lp=prog.ladders[l]; const nxt=lp&&steps[lp.stepIndex+1];
         return <div key={l} className="mini"><b>{ladderName(l)}: {exT(it.ex).name}</b><span className="muted"> {logged(r).join(' / ')}{it.secs?' s':''} · {_(RATES.find(x=>x[0]===r.rating)?.[1]??'rate.right')}</span>
+          {beats(log,it.ex.id,Math.max(0,...logged(r)))&&<span className="pbnew"> 🏅 {_('pb.new')}</span>}
           {r.rating==='easy'&&nxt&&!day.deload&&<label className="mvup"><input type="checkbox" checked={mv.includes(l)} onChange={e=>setMv(e.target.checked?[...mv,l]:mv.filter(x=>x!==l))}/> <span>{_('fin.move',{name:'\u0000'}).split('\u0000').flatMap((part,n)=>n?[<b key="b">{stepT(nxt).name}</b>,part]:[part])}</span></label>}</div>;})}</div>}
       <button className="cta" onClick={()=>close(true,toResults(res),mv)}>{_('fin.log')}</button></main>;
   }
