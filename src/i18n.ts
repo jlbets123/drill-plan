@@ -71,6 +71,15 @@ export const EN = {
   // settings
   'set.h': 'Settings', 'set.theme': 'Theme', 'set.themeLabel': 'Theme', 'theme.white': 'Clean white', 'theme.slate': 'Slate', 'theme.dark': 'Dark', 'theme.sand': 'Sand', 'theme.system': 'Match phone',
   'set.lang': 'Language', 'set.langLabel': 'Language', 'set.data': 'Data', 'set.reset': 'Reset progress', 'set.retake': 'Retake quiz', 'set.resetAll': 'Reset everything',
+  // reset confirmations
+  'confirm.title': 'Are you sure?', 'confirm.cancel': 'Cancel', 'confirm.delete': 'Delete',
+  'reset.progress.body': 'This deletes your completed workout sessions. Your plan, ladder progress, language and theme stay.',
+  'reset.all.body': 'This deletes your workout history, your plan, your quiz answers and your ladder progress, and takes you back to the start. Your language and theme stay.',
+  'reset.ladder.body': 'This deletes your ladder steps and placement test results, and turns off progression mode. Your workout history, language and theme stay.',
+  // quiz measurements
+  'meas.optional': 'Optional. Leave any box blank if you prefer.', 'meas.eg': 'e.g. {n} {u}',
+  'meas.range': 'Enter a value between {lo} and {hi} {u}, or leave it blank.',
+  'u.height.metric': 'cm', 'u.height.imperial': 'in', 'u.weight.metric': 'kg', 'u.weight.imperial': 'lb',
   'about.h': 'About & credits',
   'about.intro': 'Drill Plan is a free, open-source bodyweight military PT app. Your progress stays on this device. Drills follow the public-domain US Army physical readiness field manuals.',
   'about.safety': 'Demos are illustrations only; stop if something hurts.',
@@ -191,6 +200,15 @@ export const ES: Record<Key, string> = {
   'ladder.tempoHow': ' En las sesiones de puente, tarda 3 segundos en bajar y mantén 2 segundos en el punto más difícil.',
   'set.h': 'Ajustes', 'set.theme': 'Tema', 'set.themeLabel': 'Tema', 'theme.white': 'Blanco', 'theme.slate': 'Pizarra', 'theme.dark': 'Oscuro', 'theme.sand': 'Arena', 'theme.system': 'Según el móvil',
   'set.lang': 'Idioma', 'set.langLabel': 'Idioma', 'set.data': 'Datos', 'set.reset': 'Reiniciar progreso', 'set.retake': 'Repetir el cuestionario', 'set.resetAll': 'Borrar todo',
+  // reset confirmations
+  'confirm.title': '¿Seguro?', 'confirm.cancel': 'Cancelar', 'confirm.delete': 'Borrar',
+  'reset.progress.body': 'Se borrarán tus sesiones de entrenamiento completadas. Tu plan, el progreso de las escaleras, el idioma y el tema se mantienen.',
+  'reset.all.body': 'Se borrarán tu historial de entrenamientos, tu plan, las respuestas del cuestionario y el progreso de las escaleras, y volverás al inicio. Tu idioma y tu tema se mantienen.',
+  'reset.ladder.body': 'Se borrarán tus pasos de las escaleras y los resultados de la prueba de nivel, y se desactivará el entrenamiento progresivo. Tu historial de entrenamientos, el idioma y el tema se mantienen.',
+  // quiz measurements
+  'meas.optional': 'Opcional. Deja en blanco las casillas que prefieras.', 'meas.eg': 'p. ej., {n} {u}',
+  'meas.range': 'Introduce un valor entre {lo} y {hi} {u}, o déjalo en blanco.',
+  'u.height.metric': 'cm', 'u.height.imperial': 'in', 'u.weight.metric': 'kg', 'u.weight.imperial': 'lb',
   'about.h': 'Acerca de y créditos',
   'about.intro': 'Drill Plan es una app gratuita y de código abierto de entrenamiento físico militar con el peso corporal. Tu progreso se queda en este dispositivo. Los ejercicios siguen los manuales de preparación física del Ejército de EE. UU., que son de dominio público.',
   'about.safety': 'Las demostraciones son solo orientativas; para si algo te duele.',

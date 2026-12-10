@@ -4,6 +4,7 @@ import { PTest, placementTests } from './placement';
 import { stepsOf } from './ladders';
 import { Key } from './i18n';
 import { useI18n } from './useI18n';
+import { Confirm } from './Confirm';
 import { ProgState, TestResult, activeLadders, applyPlacement, ensureLadders, gapDays, placeFromLevel, placeFromTest, range } from './progression';
 
 
@@ -165,6 +166,7 @@ export function LadderList({ prog, goal }: { prog: ProgState; goal: string }) {
 /** Settings block for progression mode. */
 export function ProgSettings({ prog, set, retest, level, goal }: { prog: ProgState; set: (p: ProgState) => void; retest: () => void; level: string; goal: string }) {
   const { t, tn } = useI18n();
+  const [askReset, setAskReset] = useState(false);
   const sw = (on: boolean, label: string, flip: () => void, note?: string) => <div className="setrow"><span>{label}{note && <small className="muted">{note}</small>}</span>
     <button role="switch" aria-checked={on} aria-label={label} className={'switch' + (on ? ' on' : '')} onClick={flip}><i /></button></div>;
   const fix = (p: ProgState) => { const ladders = { ...p.ladders }; const h = ladders.hinge; const n = stepsOf('hinge', p.advancedHinge).length;
@@ -180,7 +182,8 @@ export function ProgSettings({ prog, set, retest, level, goal }: { prog: ProgSta
         t('ps.advNote'))}
       {g != null && g > 14 && <p className="note">{tn('ps.gap', g)}</p>}
       <button className="ghost" onClick={retest}>{t('ps.retest')}</button>
-      <button className="ghost" onClick={() => set({ ...prog, placement: undefined, ladders: {}, enabled: false })}>{t('ps.resetLad')}</button>
+      <button className="ghost" onClick={() => setAskReset(true)}>{t('ps.resetLad')}</button>
+      {askReset && <Confirm title={t('confirm.title')} body={t('reset.ladder.body')} onCancel={() => setAskReset(false)} onConfirm={() => { set({ ...prog, placement: undefined, ladders: {}, enabled: false }); setAskReset(false); }} />}
     </>}
   </>;
 }

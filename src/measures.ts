@@ -1,0 +1,66 @@
+import type { Answers } from './plan';
+
+/** Body measurements from the quiz. Since the "empty quiz" change they may be missing (null) when the user left them blank. */
+export type Units = Answers['units'];
+export type MeasKey = 'height' | 'weight' | 'target';
+export const MEAS_KEYS: MeasKey[] = ['height', 'weight', 'target'];
+
+/** Accepted ranges per unit (height 100–250 cm, weight 30–300 kg, converted to inches / lb and rounded inwards). */
+export const RANGES: Record<Units, Record<MeasKey, [number, number]>> = {
+  metric: { height: [100, 250], weight: [30, 300], target: [30, 300] },
+  imperial: { height: [40, 98], weight: [66, 661], target: [66, 661] },
+};
+
+/** Placeholder examples, in the field's unit. */
+export const EXAMPLES: Record<Units, Record<MeasKey, number>> = {
+  metric: { height: 175, weight: 75, target: 70 },
+  imperial: { height: 69, weight: 165, target: 155 },
+};
+
+export const isFilled = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+
+export function inRange(k: MeasKey, v: number, units: Units): boolean {
+  const [lo, hi] = RANGES[units][k];
+  return v >= lo && v <= hi;
+}
+
+/** Empty is fine (optional); a filled value must be inside its range. */
+export function measError(k: MeasKey, v: number | null | undefined, units: Units): boolean {
+  return isFilled(v) ? !inRange(k, v, units) : false;
+}
+
+export function quizMeasuresOk(a: Pick<Answers, 'units' | MeasKey>): boolean {
+  return MEAS_KEYS.every(k => !measError(k, a[k], a.units));
+}
+
+const conv = (v: number | null, f: (n: number) => number) => (isFilled(v) ? Math.round(f(v)) : null);
+
+/** Switch units, converting only the values that were entered. */
+export function convertUnits(a: Answers, units: Units): Answers {
+  if (units === a.units) return a;
+  const m = units === 'metric';
+  return { ...a, units,
+    height: conv(a.height, m ? n => n * 2.54 : n => n / 2.54),
+    weight: conv(a.weight, m ? n => n * 0.4536 : n => n / 0.4536),
+    target: conv(a.target, m ? n => n * 0.4536 : n => n / 0.4536) };
+}
+
+/** Saved answers edited after an upgrade may hold 0 or junk from cleared number inputs: treat those as empty. */
+export function sanitizeMeasures(a: Answers): Answers {
+  const fix = (v: unknown) => (isFilled(v) && v > 0 ? v : null);
+  return { ...a, height: fix(a.height), weight: fix(a.weight), target: fix(a.target) };
+}
+
+/** BMI, or null when height or weight is missing or out of range (never NaN or Infinity). */
+export function bmiOf(a: Pick<Answers, 'units' | 'height' | 'weight'>): number | null {
+  if (!isFilled(a.height) || !isFilled(a.weight) || !inRange('height', a.height, a.units) || !inRange('weight', a.weight, a.units)) return null;
+  const kg = a.units === 'metric' ? a.weight : a.weight * 0.4536;
+  const m = (a.units === 'metric' ? a.height : a.height * 2.54) / 100;
+  const b = kg / (m * m);
+  return Number.isFinite(b) && b > 0 ? b : null;
+}
+
+/** Both weights present and valid, so the goal line and weight chart can be drawn. */
+export function hasWeights(a: Pick<Answers, 'units' | 'weight' | 'target'>): boolean {
+  return isFilled(a.weight) && isFilled(a.target) && inRange('weight', a.weight, a.units) && inRange('target', a.target, a.units);
+}
