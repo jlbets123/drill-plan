@@ -253,3 +253,10 @@ h1:focus{outline:none}
 h3.ladh{font-size:15px;margin:16px 0 6px;color:var(--muted);font-weight:600}
 .totaledit .replog{display:flex;align-items:center;justify-content:center;gap:16px;width:100%}
 .totaledit .replog button{flex:none;width:64px;min-width:64px;height:64px;padding:0;border-radius:50%;font-size:30px;line-height:1}
+/* Collapsible "How it works" in the progressive training settings block (M1/M2 minimal). */
+.howto{background:var(--surface);border:1px solid var(--line);border-radius:16px;margin:8px 0 4px;padding:2px 16px}
+.howto-btn{width:100%;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0;font-weight:600;text-align:left}
+.howto-chev{flex:none;color:var(--muted);transition:transform .2s}
+.howto-btn[aria-expanded=true] .howto-chev{transform:rotate(180deg)}
+.howto-body{margin:0;padding:2px 0 12px 18px;font-size:14px;line-height:1.5;color:var(--muted)}
+.howto-body li{margin:6px 0}.howto-body li::marker{color:var(--primary)}

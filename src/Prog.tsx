@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Demo } from './Demo';
 import { PTest, placementTests } from './placement';
 import { LadderId, stepsOf } from './ladders';
@@ -181,6 +181,25 @@ export function LadderList({ prog, goal, onStep, setsOf, pbOf }: { prog: ProgSta
   })}</div>;
 }
 
+/**
+ * Short "How it works" for progressive training, for people who aren't trainers.
+ * Collapsible: a real button with aria-expanded. Open by default until the placement test has been done.
+ */
+export function HowItWorks({ placementDone }: { placementDone: boolean }) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(!placementDone);
+  const id = useId();
+  return <div className="howto">
+    <button type="button" className="howto-btn" aria-expanded={open} aria-controls={id} onClick={() => setOpen(o => !o)}>
+      <span>{t('ps.how')}</span>
+      <svg className="howto-chev" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
+    </button>
+    <ul id={id} className="howto-body" hidden={!open}>
+      {(['ps.how1', 'ps.how2', 'ps.how3', 'ps.how4', 'ps.how5'] as Key[]).map(k => <li key={k}>{t(k)}</li>)}
+    </ul>
+  </div>;
+}
+
 /** Settings block for progression mode. */
 export function ProgSettings({ prog, set, retest, barTest, level, goal }: { prog: ProgState; set: (p: ProgState) => void; retest: () => void; barTest: () => void; level: string; goal: string }) {
   const { t, tn } = useI18n();
@@ -194,6 +213,7 @@ export function ProgSettings({ prog, set, retest, barTest, level, goal }: { prog
   const g = gapDays(prog);
   return <>
     <h2>{t('ps.h')}</h2>
+    <HowItWorks placementDone={!!prog.placement} />
     {sw(prog.enabled, t('ps.h'), () => { if (!prog.enabled && !prog.placement) retest(); else set({ ...prog, enabled: !prog.enabled }); },
       t('ps.swNote'))}
     {prog.enabled && <>
