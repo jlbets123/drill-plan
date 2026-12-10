@@ -5,6 +5,7 @@
   --shadow:0 4px 16px #1a201214;--ring:#4b6a24;
   --pill:#e6eedb;--pill-prep:#dde9f5;--pill-recovery:#ebe2f4;--pill-stability:#f7e8c6;
   --fig:#1d2216;--fig-far:#8e9585;--shirt:#5f7a2f;--demo-bg:#f4f5f2;--ground:#c3c7bb;
+  --lg-olive:#556b2f;--lg-gold:#b8963e;
   color-scheme:light;
 }
 :root[data-theme="slate"]{
@@ -29,6 +30,7 @@
   --shadow:0 8px 30px #000a;--ring:#c7d36f;
   --pill:#2f3a25;--pill-prep:#3a4a5a;--pill-recovery:#4a3a5a;--pill-stability:#5a4a2a;
   --fig:#eef0e6;--fig-far:#7d8770;--shirt:#8a9a3f;--demo-bg:#1c2316;--ground:#44503a;
+  --lg-olive:#a9bf63;--lg-gold:#e0bd62;
   color-scheme:dark;
 }
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:'Segoe UI',system-ui,sans-serif}
@@ -36,7 +38,11 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}button
 button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .shell{max-width:480px;margin:0 auto;min-height:100vh;background:linear-gradient(180deg,var(--bg-top),var(--bg) 40%)}
 header{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line)}
-.logo{font-weight:800;letter-spacing:.18em;color:var(--primary)}
+.logo{display:inline-flex;align-items:center;gap:10px;color:var(--ink)}
+.lg-mark{display:block;flex:none}.lg-word{display:block;fill:var(--ink)}.lg-gold{fill:var(--lg-gold)}.lg-olive{fill:var(--lg-olive)}.lg-stem{fill:none;stroke:var(--lg-gold)}
+.logo-full{display:flex;flex-direction:column;align-items:center;gap:12px;margin:6px 0 18px}
+/* The welcome screen shows the big logo, so the small header lockup steps aside. */
+.shell.welcome > header{display:none}
 .card{padding:18px 18px 100px}h1{font-size:26px;margin:10px 0 6px;line-height:1.15}h2{font-size:18px;margin-top:24px}
 .muted{color:var(--muted)}.tiny{font-size:12px;text-align:center}.row{display:flex;justify-content:space-between;align-items:center}
 .link{color:var(--primary);font-weight:600}.progress{height:6px;background:var(--surface2);border-radius:9px;overflow:hidden;margin:10px 0}.progress div{height:100%;background:linear-gradient(90deg,var(--accent),var(--primary));transition:width .3s}

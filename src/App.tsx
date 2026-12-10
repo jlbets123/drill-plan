@@ -9,6 +9,7 @@ import { Demo } from './Demo';
 import { SWATCH, THEMES, ThemePref, useTheme } from './theme';
 import { Key, LANGS, Lang } from './i18n';
 import { useI18n } from './useI18n';
+import { LogoFull, LogoLockup } from './Logo';
 
 type Stage = 'quiz'|'results'|'app';
 interface State { stage:Stage; step:number; a:Answers; done:Record<string,string>; }
@@ -42,8 +43,9 @@ export default function App(){
   const [placing,setPlacing]=useState(false);
   const plan=useMemo(()=>generate(s.a),[s.a]);
   const up=(p:Partial<State>)=>setS(x=>({...x,...p}));
-  return <div className="shell">
-    <header><span className="logo">★ DRILL PLAN</span></header>
+  const welcome=s.stage==='quiz'&&s.step===0&&!placing;
+  return <div className={'shell'+(welcome?' welcome':'')}>
+    <header><LogoLockup/></header>
     {s.stage==='quiz'&&<Quiz s={s} up={up}/>}
     {placing?<Placement prog={prog} level={s.a.level} goal={s.a.goal} cancel={()=>setPlacing(false)} done={p=>{setProg(p);setPlacing(false);up({stage:'app'});}}/>:<>
     {s.stage==='results'&&<Results a={s.a} plan={plan} next={()=>up({stage:'app'})} prog={()=>setPlacing(true)}/>}
@@ -58,6 +60,7 @@ function Quiz({s,up}:{s:State;up:(p:Partial<State>)=>void}){
   const next=()=> s.step<Q.length-1?up({step:s.step+1}):up({stage:'results'});
   const val=a[q.k];
   return <main className="card">
+    {!s.step&&<LogoFull/>}
     <div className="progress"><div style={{width:`${(s.step+1)/Q.length*100}%`}}/></div>
     <div className="row muted"><button className="link" disabled={!s.step} onClick={()=>up({step:s.step-1})}>{_('back')}</button><span>{s.step+1}/{Q.length}</span><button className="link" onClick={()=>up({a:{...def,...skipDefaults},stage:'app'})}>{_('quiz.skip')}</button></div>
     <h1>{_(q.t)}</h1>{q.sub&&<p className="muted">{_(q.sub)}</p>}
